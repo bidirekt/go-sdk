@@ -16,14 +16,14 @@ type Pet struct {
 	Name string `json:"name" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/pets",
+var _ = bidirekt.RestProvides("GET", "/pets",
 	bidirekt.Response(200, List[Pet]{}),
 )
 
-var _ = bidirekt.Provides("GET", "/owners",
+var _ = bidirekt.RestProvides("GET", "/owners",
 	bidirekt.Response(200, List[Owner]{}),
 )
 
-var _ = bidirekt.Provides("GET", "/owners/by-name",
+var _ = bidirekt.RestProvides("GET", "/owners/by-name",
 	bidirekt.Response(200, Index[Owner]{}),
 )

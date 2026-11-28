@@ -28,12 +28,22 @@ func (Name) bodyOption() {}
 
 func (Name) schemaOption() {}
 
-func Provides(method, path string, options ...ResourceOption) Resource {
+func RestProvides(method, path string, options ...ResourceOption) Resource {
 	return Resource{}
 }
 
-func Consumes(provider, method, path string, options ...ResourceOption) Resource {
+func RestConsumes(provider, method, path string, options ...ResourceOption) Resource {
 	return Resource{}
+}
+
+// Deprecated: use RestProvides.
+func Provides(method, path string, options ...ResourceOption) Resource {
+	return RestProvides(method, path, options...)
+}
+
+// Deprecated: use RestConsumes.
+func Consumes(provider, method, path string, options ...ResourceOption) Resource {
+	return RestConsumes(provider, method, path, options...)
 }
 
 func Request(body any, options ...BodyOption) ResourceOption {

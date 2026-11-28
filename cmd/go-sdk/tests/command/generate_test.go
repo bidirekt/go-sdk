@@ -19,7 +19,7 @@ import (
 	"github.com/bidirekt/go-sdk"
 )
 
-var _ = bidirekt.Provides("DELETE", "/pets/*",
+var _ = bidirekt.RestProvides("DELETE", "/pets/*",
 	bidirekt.Response(http.StatusNoContent, nil),
 )
 `
@@ -136,7 +136,7 @@ import "github.com/bidirekt/go-sdk"
 
 var bPath = "/b"
 
-var _ = bidirekt.Provides("GET", bPath)
+var _ = bidirekt.RestProvides("GET", bPath)
 `,
 		"a.go": `package petstore
 
@@ -144,9 +144,9 @@ import "github.com/bidirekt/go-sdk"
 
 var aMethod = "GET"
 
-var _ = bidirekt.Provides(aMethod, "/a")
+var _ = bidirekt.RestProvides(aMethod, "/a")
 
-var _ = bidirekt.Provides("get", "/a")
+var _ = bidirekt.RestProvides("get", "/a")
 `,
 	})
 
@@ -168,7 +168,7 @@ func TestShowsFilesRelativeToTheCurrentFolder(t *testing.T) {
 
 import "github.com/bidirekt/go-sdk"
 
-var _ = bidirekt.Provides("get", "/pets")
+var _ = bidirekt.RestProvides("get", "/pets")
 `,
 	})
 
@@ -224,7 +224,7 @@ func TestReadsOnlyTheProjectFolderOfAModule(t *testing.T) {
 
 import "github.com/bidirekt/go-sdk"
 
-var _ = bidirekt.Provides("GET", "/pets", bidirekt.Response(200, nil))
+var _ = bidirekt.RestProvides("GET", "/pets", bidirekt.Response(200, nil))
 
 func main() {}
 `,
@@ -232,7 +232,7 @@ func main() {}
 
 import "github.com/bidirekt/go-sdk"
 
-var _ = bidirekt.Consumes("petstore_api", "GET", "/pets", bidirekt.Response(200, nil))
+var _ = bidirekt.RestConsumes("petstore_api", "GET", "/pets", bidirekt.Response(200, nil))
 
 func main() {}
 `,

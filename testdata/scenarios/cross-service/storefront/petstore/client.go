@@ -23,7 +23,7 @@ type Client struct {
 	HTTPClient *http.Client
 }
 
-var _ = bidirekt.Consumes("petstore_api", http.MethodGet, "/pets",
+var _ = bidirekt.RestConsumes("petstore_api", http.MethodGet, "/pets",
 	bidirekt.Response(http.StatusOK, []Pet{}),
 )
 
@@ -33,7 +33,7 @@ func (this *Client) ListPets(ctx context.Context) ([]Pet, error) {
 	return pets, err
 }
 
-var _ = bidirekt.Consumes("petstore_api", http.MethodGet, "/pets/*",
+var _ = bidirekt.RestConsumes("petstore_api", http.MethodGet, "/pets/*",
 	bidirekt.Response(http.StatusOK, Pet{}),
 	bidirekt.Response(http.StatusNotFound, nil),
 )

@@ -9,13 +9,13 @@ index d3c1f7b..e8f89bb 100644
 +	mux.HandleFunc("GET /pets/count", this.Count)
  }
  
- var _ = bidirekt.Provides("GET", "/pets",
+ var _ = bidirekt.RestProvides("GET", "/pets",
 @@ -97,3 +98,15 @@ func (this *PetHandler) Delete(w http.ResponseWriter, r *http.Request) {
  	}
  	w.WriteHeader(http.StatusNoContent)
  }
 +
-+var _ = bidirekt.Provides("GET", "/pets/count",
++var _ = bidirekt.RestProvides("GET", "/pets/count",
 +	bidirekt.Response(http.StatusOK, struct {
 +		Total int `json:"total" bidirekt:"field"`
 +	}{}),

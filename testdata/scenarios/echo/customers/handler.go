@@ -25,7 +25,7 @@ func NewHandler() *Handler {
 	return &Handler{customers: map[string]Customer{}}
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/customers/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/customers/*",
 	bidirekt.Response(http.StatusOK, Customer{}),
 	bidirekt.Response(http.StatusNotFound, shared.Error{}),
 )

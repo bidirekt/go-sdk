@@ -13,7 +13,7 @@ type NewCharge struct {
 }
 
 func charge() {
-	_ = bidirekt.Consumes("payments_api", "POST", "/charges",
+	_ = bidirekt.RestConsumes("payments_api", "POST", "/charges",
 		bidirekt.Request(NewCharge{}),
 		bidirekt.Response(201, Charge{}),
 		bidirekt.Response(402, nil),
@@ -21,7 +21,7 @@ func charge() {
 }
 
 func retry() {
-	_ = bidirekt.Consumes("payments_api", "POST", "/charges",
+	_ = bidirekt.RestConsumes("payments_api", "POST", "/charges",
 		bidirekt.Request(NewCharge{}),
 		bidirekt.Response(201, Charge{}),
 		bidirekt.Response(409, nil),

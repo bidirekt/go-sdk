@@ -86,7 +86,7 @@ type NewPet struct {
 }
 ```
 
-Each resource is declared with `bidirekt.Provides` or `bidirekt.Consumes`, next to the handler that serves or calls it:
+Each resource is declared with `bidirekt.RestProvides` or `bidirekt.RestConsumes`, next to the handler that serves or calls it:
 
 `main.go`
 ```go
@@ -104,7 +104,7 @@ type Rating struct {
 	Stars int `json:"stars" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides(
+var _ = bidirekt.RestProvides(
 	http.MethodGet,
 	"/pets/*",
 	bidirekt.Response(http.StatusOK, pets.Pet{}),
@@ -120,7 +120,7 @@ func getPet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(pet)
 }
 
-var _ = bidirekt.Provides(
+var _ = bidirekt.RestProvides(
 	http.MethodPost,
 	"/pets",
 	bidirekt.Request(pets.NewPet{}),
@@ -139,7 +139,7 @@ func createPet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(pet)
 }
 
-var _ = bidirekt.Consumes(
+var _ = bidirekt.RestConsumes(
 	"petstore_reviews",
 	http.MethodGet,
 	"/ratings/*",
@@ -285,13 +285,13 @@ type Order struct {
 
 var _ = bidirekt.Schema(Order{}, bidirekt.Named("OrderResponse"))
 
-var _ = bidirekt.Provides(
+var _ = bidirekt.RestProvides(
 	http.MethodGet,
 	"/orders",
 	bidirekt.Response(http.StatusOK, []Order{}, bidirekt.Named("Orders")),
 )
 
-var _ = bidirekt.Provides(
+var _ = bidirekt.RestProvides(
 	http.MethodGet,
 	"/orders/summary",
 	bidirekt.Response(
@@ -387,7 +387,7 @@ type Pet struct {
 	Weight float64 `json:"weight" bidirekt:"field descripton='In kilograms'"`
 }
 
-var _ = bidirekt.Provides(
+var _ = bidirekt.RestProvides(
 	"get",
 	"/pets/*",
 	bidirekt.Response(http.StatusOK, Pet{}),
@@ -437,22 +437,24 @@ Each error goes to stderr as `file:line message`, with the file relative to the 
 
 ### Declarations
 
-`generate` recognizes a call by the package it comes from, `github.com/bidirekt/go-sdk`, so an import with an alias or with a dot works, and a `Provides` of another package is ignored. A call counts in any `.go` file of the project, at package level or inside a function.
+`generate` recognizes a call by the package it comes from, `github.com/bidirekt/go-sdk`, so an import with an alias or with a dot works, and a `RestProvides` of another package is ignored. A call counts in any `.go` file of the project, at package level or inside a function.
 
 | Function | Declares |
 | --- | --- |
-| `bidirekt.Provides(method, path, options...)` | a resource the service provides |
-| `bidirekt.Consumes(provider, method, path, options...)` | a resource the service consumes from `provider` |
-| `bidirekt.Request(body, bidirekt.Named(...))` | the request body of the resource, an option of `Provides` or `Consumes` |
-| `bidirekt.Response(status, body, bidirekt.Named(...))` | one response status and its body, an option of `Provides` or `Consumes` |
+| `bidirekt.RestProvides(method, path, options...)` | a resource the service provides |
+| `bidirekt.RestConsumes(provider, method, path, options...)` | a resource the service consumes from `provider` |
+| `bidirekt.Request(body, bidirekt.Named(...))` | the request body of the resource, an option of `RestProvides` or `RestConsumes` |
+| `bidirekt.Response(status, body, bidirekt.Named(...))` | one response status and its body, an option of `RestProvides` or `RestConsumes` |
 | `bidirekt.Named(name)` | the name of a body's schema, or of a schema in `bidirekt.Schema` |
 | `bidirekt.Schema(value, bidirekt.Named(name))` | another name for the schema of a struct or an enum |
 | `bidirekt.Enum(values...)` | the enum of a named string type, with these values |
 
+`bidirekt.Provides` and `bidirekt.Consumes`, the names before `RestProvides` and `RestConsumes`, are deprecated: they still compile and generate the same contract, and `generate` warns where it finds them.
+
 - The method, path, provider, status and names are constants: a literal, `http.MethodGet`, `http.StatusOK` or a `const` of your code. Anything else stops `generate`, which never runs the code.
 - The method is uppercase (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and the path is written as the contract writes it, with a `*` for each dynamic segment. `generate` never reads a framework's routes and writes the path as you declare it; `bidirekt validate` rejects a `{id}`. A status with a leading zero (`0200`, which Go reads as octal) stops `generate`.
-- The options are written in place, as arguments of `Provides` and `Consumes`: an option kept in a variable, passed with `opts...` or called anywhere else stops `generate`, and so do the arguments of any declaration given by a function that returns several values, as in `bidirekt.Provides(route())`.
-- `Provides` and `Consumes` count only in the project's packages. `Enum` and `Schema` count in any package the project imports from a local module (a `go.work` module or a `replace` to a folder), so a shared module can hold the schemas and enums of several services: each service's contract has only those it uses.
+- The options are written in place, as arguments of `RestProvides` and `RestConsumes`: an option kept in a variable, passed with `opts...` or called anywhere else stops `generate`, and so do the arguments of any declaration given by a function that returns several values, as in `bidirekt.RestProvides(route())`.
+- `RestProvides` and `RestConsumes` count only in the project's packages. `Enum` and `Schema` count in any package the project imports from a local module (a `go.work` module or a `replace` to a folder), so a shared module can hold the schemas and enums of several services: each service's contract has only those it uses.
 
 ### Bodies
 
@@ -471,7 +473,7 @@ A body is the static type of the expression, and a pointer counts by the type it
 
 Without `bidirekt.Request`, the resource has no `request` key; `bidirekt.Request(nil)` writes `request: ~`. An anonymous struct or a map body needs `bidirekt.Named`; a struct that is already a schema takes another name only with `bidirekt.Schema`. A primitive, `any` or `map[string]any` body stops `generate`: declare a struct. A status declared twice in one resource stops `generate`. The same list, or the same anonymous body with the same name, is written once however many resources use it.
 
-The same method and path provided twice stops `generate`. The same resource consumed by several `bidirekt.Consumes` is written once with the statuses of all of them, which must declare the same request and the same schema for a status they share.
+The same method and path provided twice stops `generate`. The same resource consumed by several `bidirekt.RestConsumes` is written once with the statuses of all of them, which must declare the same request and the same schema for a status they share.
 
 ### Fields
 

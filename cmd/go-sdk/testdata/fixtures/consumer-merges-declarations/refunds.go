@@ -5,7 +5,7 @@ import (
 )
 
 func refund() {
-	_ = bidirekt.Consumes("payments_api", "GET", "/charges/*",
+	_ = bidirekt.RestConsumes("payments_api", "GET", "/charges/*",
 		bidirekt.Response(410, nil),
 	)
 }

@@ -9,6 +9,6 @@ import (
 
 const healthPath = routes.Health
 
-var _ = bidirekt.Provides(http.MethodGet, healthPath,
+var _ = bidirekt.RestProvides(http.MethodGet, healthPath,
 	bidirekt.Response(http.StatusOK, nil),
 )

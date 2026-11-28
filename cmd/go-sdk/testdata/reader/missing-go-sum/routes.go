@@ -7,6 +7,6 @@ import (
 
 var group errgroup.Group
 
-var _ = bidirekt.Provides("GET", "/pets",
+var _ = bidirekt.RestProvides("GET", "/pets",
 	bidirekt.Response(200, nil),
 )

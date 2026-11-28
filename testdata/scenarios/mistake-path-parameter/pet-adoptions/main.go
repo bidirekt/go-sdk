@@ -16,7 +16,7 @@ type Adoption struct {
 
 var adoptions = map[int64]Adoption{1: {PetID: 1, Adopter: "Ada"}}
 
-var _ = bidirekt.Provides("GET", "/adoptions/{petId}",
+var _ = bidirekt.RestProvides("GET", "/adoptions/{petId}",
 	bidirekt.Response(http.StatusOK, Adoption{}),
 	bidirekt.Response(http.StatusNotFound, nil),
 )

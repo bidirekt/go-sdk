@@ -22,5 +22,5 @@ type Pet struct {
 	AdoptedFrom Adopter `json:"adoptedFrom" bidirekt:"field union={person: Owner, shelter: Shelter}"`
 }
 
-var _ = bidirekt.Provides("GET", "/pets", bidirekt.Response(200, Pet{}))
-var _ = bidirekt.Provides("GET", "/accounts", bidirekt.Response(200, users.Account{}))
+var _ = bidirekt.RestProvides("GET", "/pets", bidirekt.Response(200, Pet{}))
+var _ = bidirekt.RestProvides("GET", "/accounts", bidirekt.Response(200, users.Account{}))

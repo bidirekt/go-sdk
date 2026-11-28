@@ -8,6 +8,6 @@ type Pet struct {
 	Name string `json:"name" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/pets/*",
+var _ = bidirekt.RestProvides("GET", "/pets/*",
 	bidirekt.Response(200, Pet{}),
 )

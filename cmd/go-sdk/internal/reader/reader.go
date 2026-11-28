@@ -78,6 +78,7 @@ func (this *reading) read() {
 		declaring = append(declaring, packageCalls{pkg: pkg, calls: this.packageToCallsWithArgumentsInPlace(pkg)})
 	}
 	for _, each := range declaring {
+		this.renameDeprecatedCallsInPlace(each)
 		this.readOptionsInPlace(each)
 	}
 	this.readCalls(declaring, this.readSchemaDeclaration, "Schema")
@@ -89,7 +90,7 @@ func (this *reading) read() {
 		}
 	}
 	this.readProjectStructs()
-	this.readCalls(project, this.readResource, "Provides", "Consumes")
+	this.readCalls(project, this.readResource, "RestProvides", "RestConsumes")
 	this.readSchemaDeclarationTypes()
 	this.readTagReferences()
 	contractTypeNames := this.schemasToContractTypeNames()
@@ -104,6 +105,24 @@ func (this *reading) read() {
 	}
 	this.readUnionMembers(contractTypeNames)
 	this.typeNamesToContract(contractTypeNames)
+}
+
+var deprecatedToCurrent = map[string]string{
+	"Provides": "RestProvides",
+	"Consumes": "RestConsumes",
+}
+
+func (this *reading) renameDeprecatedCallsInPlace(each packageCalls) {
+	for index, call := range each.calls {
+		current, deprecated := deprecatedToCurrent[call.function]
+		if !deprecated {
+			continue
+		}
+		if this.loaded.inProject[each.pkg.PkgPath] {
+			this.addWarningAt(call.call.Pos(), "bidirekt.%s is deprecated: write bidirekt.%s", call.function, current)
+		}
+		each.calls[index].function = current
+	}
 }
 
 func (this *reading) stopsOnGoErrors(roots []*packages.Package) bool {

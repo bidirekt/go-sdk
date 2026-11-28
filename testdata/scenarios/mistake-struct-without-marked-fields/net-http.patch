@@ -18,7 +18,7 @@ index 0000000..3fe3e1a
 +	Adopter string `json:"adopter"`
 +}
 +
-+var _ = bidirekt.Provides("POST", "/pets/*/adoptions",
++var _ = bidirekt.RestProvides("POST", "/pets/*/adoptions",
 +	bidirekt.Request(Adoption{}),
 +	bidirekt.Response(http.StatusCreated, Adoption{}),
 +	bidirekt.Response(http.StatusNotFound, nil),
@@ -49,4 +49,4 @@ index d3c1f7b..9fdd6b0 100644
 +	mux.HandleFunc("POST /pets/{id}/adoptions", this.Adopt)
  }
  
- var _ = bidirekt.Provides("GET", "/pets",
+ var _ = bidirekt.RestProvides("GET", "/pets",

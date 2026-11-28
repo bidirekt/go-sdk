@@ -7,11 +7,11 @@ import (
 	"github.com/bidirekt/go-sdk"
 )
 
-var _ = bidirekt.Provides(http.MethodGet, routes.Pets,
+var _ = bidirekt.RestProvides(http.MethodGet, routes.Pets,
 	bidirekt.Response(http.StatusOK, nil),
 	bidirekt.Response(routes.Gone, nil),
 )
 
-var _ = bidirekt.Consumes(routes.ReviewsAPI, http.MethodGet, routes.Pets+"/*/ratings",
+var _ = bidirekt.RestConsumes(routes.ReviewsAPI, http.MethodGet, routes.Pets+"/*/ratings",
 	bidirekt.Response(http.StatusOK, nil),
 )

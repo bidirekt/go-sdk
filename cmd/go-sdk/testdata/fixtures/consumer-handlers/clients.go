@@ -20,31 +20,31 @@ type AuditEntry struct {
 	Message string `json:"message" bidirekt:"field"`
 }
 
-var _ = bidirekt.Consumes("payments_api", "POST", "/charges",
+var _ = bidirekt.RestConsumes("payments_api", "POST", "/charges",
 	bidirekt.Request(NewCharge{}),
 	bidirekt.Response(201, Charge{}),
 	bidirekt.Response(402, nil),
 )
 
-var _ = bidirekt.Consumes("payments_api", "GET", "/charges",
+var _ = bidirekt.RestConsumes("payments_api", "GET", "/charges",
 	bidirekt.Response(200, []Charge{}),
 )
 
-var _ = bidirekt.Consumes("payments_api", "GET", "/charges/recent",
+var _ = bidirekt.RestConsumes("payments_api", "GET", "/charges/recent",
 	bidirekt.Response(200, []Charge{}, bidirekt.Named("ChargeCollection")),
 )
 
-var _ = bidirekt.Consumes("payments_api", "GET", "/charges/*/receipt",
+var _ = bidirekt.RestConsumes("payments_api", "GET", "/charges/*/receipt",
 	bidirekt.Response(200, Receipt{}),
 )
 
-var _ = bidirekt.Consumes("payments_api", "PATCH", "/charges/*",
+var _ = bidirekt.RestConsumes("payments_api", "PATCH", "/charges/*",
 	bidirekt.Request(nil),
 	bidirekt.Response(200, Charge{}),
 	bidirekt.Response(404, nil),
 )
 
-var _ = bidirekt.Consumes("audit_api", "PUT", "/entries/*",
+var _ = bidirekt.RestConsumes("audit_api", "PUT", "/entries/*",
 	bidirekt.Request(AuditEntry{}),
 	bidirekt.Response(204, nil),
 )

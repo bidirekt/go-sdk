@@ -30,15 +30,15 @@ func statuses() (PetStatus, PetStatus) {
 	return "available", "adopted"
 }
 
-var _ = bidirekt.Provides(route())
+var _ = bidirekt.RestProvides(route())
 
-var _ = bidirekt.Consumes(consumed())
+var _ = bidirekt.RestConsumes(consumed())
 
-var _ = bidirekt.Provides("GET", "/pets/*",
+var _ = bidirekt.RestProvides("GET", "/pets/*",
 	bidirekt.Response(ok()),
 )
 
-var _ = bidirekt.Provides("POST", "/pets",
+var _ = bidirekt.RestProvides("POST", "/pets",
 	bidirekt.Request(body()),
 	bidirekt.Response(201, nil),
 )

@@ -4,7 +4,7 @@ import (
 	. "github.com/bidirekt/go-sdk"
 )
 
-var _ = Provides("POST", "/pets",
+var _ = RestProvides("POST", "/pets",
 	Request(nil),
 	Response(201, nil),
 )

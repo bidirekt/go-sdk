@@ -1,1 +1,1 @@
-routes.go:11 response status 200 is declared more than once in this bidirekt.Provides: keep one
+routes.go:11 response status 200 is declared more than once in this bidirekt.RestProvides: keep one

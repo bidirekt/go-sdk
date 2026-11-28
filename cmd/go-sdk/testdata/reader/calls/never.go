@@ -6,6 +6,6 @@ import (
 	"github.com/bidirekt/go-sdk"
 )
 
-var _ = bidirekt.Provides("GET", "/never",
+var _ = bidirekt.RestProvides("GET", "/never",
 	bidirekt.Response(200, nil),
 )

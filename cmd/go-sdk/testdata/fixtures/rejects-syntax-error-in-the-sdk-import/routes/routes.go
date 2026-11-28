@@ -7,6 +7,6 @@ import (
 	"github.com/bidirekt/go-sdk
 )
 
-var _ = bidirekt.Provides(http.MethodGet, "/pets/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/pets/*",
 	bidirekt.Response(http.StatusOK, models.Pet{}),
 )

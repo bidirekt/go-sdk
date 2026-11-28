@@ -1,5 +1,5 @@
 package bidirekt
 
-func Provides(method, path string) bool {
+func RestProvides(method, path string) bool {
 	return true
 }

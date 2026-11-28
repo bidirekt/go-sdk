@@ -34,6 +34,6 @@ var _ = bidirekt.Schema(PetsByName{}, bidirekt.Named("PetIndex"))
 
 var _ = bidirekt.Schema(Litter{}, bidirekt.Named("PetLitter"))
 
-var _ = bidirekt.Provides("GET", "/litters/*",
+var _ = bidirekt.RestProvides("GET", "/litters/*",
 	bidirekt.Response(200, Litter{}),
 )

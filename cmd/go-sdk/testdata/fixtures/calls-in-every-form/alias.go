@@ -8,6 +8,6 @@ type PetSize string
 
 var _ = (sdk.Enum[PetSize])("small", "large")
 
-var _ = (sdk.Provides)("GET", "/pets",
+var _ = (sdk.RestProvides)("GET", "/pets",
 	(sdk.Response)(200, nil),
 )

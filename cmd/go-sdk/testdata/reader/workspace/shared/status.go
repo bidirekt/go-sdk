@@ -13,7 +13,7 @@ const (
 
 var _ = bidirekt.Enum(PetStatusAvailable, PetStatusAdopted)
 
-var _ = bidirekt.Provides("GET", "/shared",
+var _ = bidirekt.RestProvides("GET", "/shared",
 	bidirekt.Response(200, nil),
 )
 

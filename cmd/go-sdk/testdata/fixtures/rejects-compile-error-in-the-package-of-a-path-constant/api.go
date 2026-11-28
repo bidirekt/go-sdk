@@ -7,10 +7,10 @@ import (
 	"github.com/bidirekt/go-sdk"
 )
 
-var _ = bidirekt.Provides(http.MethodGet, routes.Health,
+var _ = bidirekt.RestProvides(http.MethodGet, routes.Health,
 	bidirekt.Response(http.StatusOK, nil),
 )
 
-var _ = bidirekt.Provides(http.MethodGet, routes.Tickets,
+var _ = bidirekt.RestProvides(http.MethodGet, routes.Tickets,
 	bidirekt.Response(http.StatusOK, nil),
 )

@@ -20,12 +20,12 @@ type RetriedCharge struct {
 	Attempt int `json:"attempt" bidirekt:"field"`
 }
 
-var _ = bidirekt.Consumes("payments_api", "POST", "/charges",
+var _ = bidirekt.RestConsumes("payments_api", "POST", "/charges",
 	bidirekt.Request(NewCharge{}),
 	bidirekt.Response(201, Charge{}),
 )
 
-var _ = bidirekt.Consumes("payments_api", "POST", "/charges",
+var _ = bidirekt.RestConsumes("payments_api", "POST", "/charges",
 	bidirekt.Request(RetriedCharge{}),
 	bidirekt.Response(201, Charge{}),
 )

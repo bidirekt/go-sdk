@@ -24,7 +24,7 @@ func (this *reading) readOptionsInPlace(each packageCalls) {
 	inPlace := map[*ast.CallExpr]bool{}
 	for _, call := range each.calls {
 		options := []string{"Named"}
-		if call.function == "Provides" || call.function == "Consumes" {
+		if call.function == "RestProvides" || call.function == "RestConsumes" {
 			options = []string{"Request", "Response"}
 		}
 		for _, arg := range call.call.Args {
@@ -39,7 +39,7 @@ func (this *reading) readOptionsInPlace(each packageCalls) {
 		}
 		switch call.function {
 		case "Request", "Response":
-			this.addError(call.call, "bidirekt.%s must be written in place, as an argument of bidirekt.Provides or bidirekt.Consumes", call.function)
+			this.addError(call.call, "bidirekt.%s must be written in place, as an argument of bidirekt.RestProvides or bidirekt.RestConsumes", call.function)
 		case "Named":
 			this.addError(call.call, "bidirekt.Named must be written in place, as an argument of bidirekt.Request, bidirekt.Response or bidirekt.Schema")
 		}
