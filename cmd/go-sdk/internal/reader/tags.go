@@ -159,7 +159,7 @@ func valueToFieldOptions(value string) (fieldOptions, string) {
 	for _, argument := range arguments[1:] {
 		key, optionValue, hasValue := strings.Cut(argument, "=")
 		if !hasValue || !slices.Contains(fieldKeys, key) {
-			return fieldOptions{}, unreadable(argument, `"<key>=<value>" with key name, type, items, values, optional, nullable, description or union`)
+			return fieldOptions{}, unreadable(argument, `"<key>=<value>" with key `+keysToText(fieldKeys))
 		}
 		if _, repeated := values[key]; repeated {
 			return fieldOptions{}, fmt.Sprintf(`"%s=" is declared more than once in the bidirekt tag: keep one`, key)
@@ -317,6 +317,10 @@ func descriptionToError(description string) string {
 	encoder.SetEscapeHTML(false)
 	_ = encoder.Encode(description)
 	return fmt.Sprintf("description %s must be ASCII letters and digits, with single spaces between words: remove or replace the other characters", strings.TrimSuffix(quoted.String(), "\n"))
+}
+
+func keysToText(keys []string) string {
+	return strings.Join(keys[:len(keys)-1], ", ") + " or " + keys[len(keys)-1]
 }
 
 func unreadable(argument, usage string) string {

@@ -1,7 +1,6 @@
 package writer
 
 import (
-	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,10 +55,10 @@ func (this *yamlMap) add(key yamlKey, value yamlValue) {
 
 func ContractToYaml(contract model.Contract) string {
 	root := &yamlMap{}
-	if len(contract.Provides) > 0 {
-		root.add(nameKey("provides"), providedToYaml(contract.Provides))
+	if !contract.Provides.IsEmpty() {
+		root.add(nameKey("provides"), protocolsToYaml(contract.Provides))
 	}
-	if len(contract.Consumes) > 0 {
+	if !contract.Consumes.IsEmpty() {
 		root.add(nameKey("consumes"), consumedToYaml(contract.Consumes))
 	}
 	if len(contract.Schemas) > 0 {
@@ -68,62 +67,36 @@ func ContractToYaml(contract model.Contract) string {
 	return header + "\n" + mapToText(root, "") + "\n"
 }
 
-func providedToYaml(resources []model.Resource) *yamlMap {
-	rest := &yamlMap{}
-	rest.add(nameKey("rest"), resourcesToYaml(resources))
-	return rest
-}
-
-func consumedToYaml(resources []model.Resource) *yamlMap {
+func consumedToYaml(consumes model.Protocols) *yamlMap {
 	providers := &yamlMap{}
-	for _, group := range resourcesToSortedGroups(resources, func(resource model.Resource) string { return resource.Provider }) {
-		providers.add(nameKey(group[0].Provider), providedToYaml(group))
+	for _, provider := range protocolsToProviders(consumes) {
+		providers.add(nameKey(provider), protocolsToYaml(protocolsOfProvider(consumes, provider)))
 	}
 	return providers
 }
 
-func resourcesToSortedGroups(resources []model.Resource, resourceToKey func(model.Resource) string) [][]model.Resource {
-	groups := model.ValuesToGroups(resources, resourceToKey)
-	slices.SortFunc(groups, func(a, b []model.Resource) int { return strings.Compare(resourceToKey(a[0]), resourceToKey(b[0])) })
-	return groups
+func protocolsToProviders(protocols model.Protocols) []string {
+	var providers []string
+	for _, resource := range protocols.Rest {
+		providers = append(providers, resource.Provider)
+	}
+	slices.Sort(providers)
+	return slices.Compact(providers)
 }
 
-func resourcesToYaml(resources []model.Resource) *yamlMap {
-	endpoints := &yamlMap{}
-	for _, group := range resourcesToSortedGroups(resources, func(resource model.Resource) string { return resource.Path }) {
-		atPath := slices.SortedStableFunc(slices.Values(group), func(a, b model.Resource) int {
-			return strings.Compare(strings.ToLower(a.Method), strings.ToLower(b.Method))
-		})
-		methods := &yamlMap{}
-		for _, resource := range atPath {
-			methods.add(nameKey(strings.ToLower(resource.Method)), resourceToYaml(resource))
-		}
-		endpoints.add(nameKey(group[0].Path), methods)
+func protocolsOfProvider(protocols model.Protocols, provider string) model.Protocols {
+	return model.Protocols{
+		Rest: slices.DeleteFunc(slices.Clone(protocols.Rest), func(resource model.Resource) bool { return resource.Provider != provider }),
 	}
-	return endpoints
 }
 
-func resourceToYaml(resource model.Resource) *yamlMap {
-	interaction := &yamlMap{}
-	if resource.Request != nil {
-		interaction.add(nameKey("request"), bodyToYaml(*resource.Request))
+// The protocols are written in byte order of their names.
+func protocolsToYaml(protocols model.Protocols) *yamlMap {
+	blocks := &yamlMap{}
+	if len(protocols.Rest) > 0 {
+		blocks.add(nameKey("rest"), resourcesToYaml(protocols.Rest))
 	}
-	byStatus := slices.SortedStableFunc(slices.Values(resource.Responses), func(a, b model.Response) int {
-		return cmp.Compare(a.Status, b.Status)
-	})
-	responses := &yamlMap{}
-	for _, response := range byStatus {
-		responses.add(statusKey(response.Status), bodyToYaml(response.Body))
-	}
-	interaction.add(nameKey("responses"), responses)
-	return interaction
-}
-
-func bodyToYaml(body model.Body) yamlValue {
-	if body.Schema == "" {
-		return nullValue{}
-	}
-	return scalar(body.Schema)
+	return blocks
 }
 
 func schemasToYaml(schemas []model.NamedSchema) *yamlMap {

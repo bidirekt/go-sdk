@@ -8,9 +8,9 @@ import (
 
 func DeclarationsToContract(declarations Contract) (Contract, []Diagnostic) {
 	schemas, errors := declarationsToSchemas(declarations.Schemas)
-	provides, providedErrors := providedToMerged(declarations.Provides)
-	consumes, consumedErrors := consumedToMerged(declarations.Consumes)
-	contract := Contract{Provides: provides, Consumes: consumes, Schemas: schemas}
+	provides, providedErrors := providedToMerged(declarations.Provides.Rest)
+	consumes, consumedErrors := consumedToMerged(declarations.Consumes.Rest)
+	contract := Contract{Provides: Protocols{Rest: provides}, Consumes: Protocols{Rest: consumes}, Schemas: schemas}
 	errors = slices.Concat(errors, providedErrors, consumedErrors, contractToMissingReferences(contract, declarations.Schemas))
 	return contract, errors
 }
@@ -25,21 +25,7 @@ func contractToMissingReferences(contract Contract, declarations []NamedSchema) 
 	for _, declaration := range declarations {
 		declared[declaration.Name] = true
 	}
-	var references []Reference
-	for _, resource := range append(slices.Clone(contract.Provides), contract.Consumes...) {
-		bodies := []Body{}
-		if resource.Request != nil {
-			bodies = append(bodies, *resource.Request)
-		}
-		for _, response := range resource.Responses {
-			bodies = append(bodies, response.Body)
-		}
-		for _, body := range bodies {
-			if body.Schema != "" {
-				references = append(references, Reference(body))
-			}
-		}
-	}
+	references := slices.Concat(resourcesToReferences(contract.Provides.Rest), resourcesToReferences(contract.Consumes.Rest))
 	for _, schema := range contract.Schemas {
 		references = append(references, NodeToReferences(schema.Node, schema.Location)...)
 	}

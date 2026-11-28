@@ -12,9 +12,18 @@ type Diagnostic struct {
 }
 
 type Contract struct {
-	Provides []Resource
-	Consumes []Resource
+	Provides Protocols
+	Consumes Protocols
 	Schemas  []NamedSchema
+}
+
+// A consumed block carries its provider in each of its declarations.
+type Protocols struct {
+	Rest []Resource
+}
+
+func (this Protocols) IsEmpty() bool {
+	return len(this.Rest) == 0
 }
 
 type Resource struct {

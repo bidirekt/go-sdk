@@ -18,17 +18,17 @@ func petList(location model.SourceLocation, nullable bool) model.NamedSchema {
 }
 
 func TestJoinsTheStatusesOfAResourceConsumedInTwoDeclarations(t *testing.T) {
-	declarations := model.Contract{Consumes: []model.Resource{
+	declarations := model.Contract{Consumes: model.Protocols{Rest: []model.Resource{
 		{Provider: "payments_api", Method: "GET", Path: "/charges/*", Responses: []model.Response{{Status: 200}}, Location: first},
 		{Provider: "payments_api", Method: "GET", Path: "/charges/*", Responses: []model.Response{{Status: 200}, {Status: 404}}, Location: second},
-	}}
+	}}}
 
 	contract, errors := model.DeclarationsToContract(declarations)
 
 	if len(errors) != 0 {
 		t.Errorf("errors: got %#v, want none", errors)
 	}
-	equal(t, "consumes", contract.Consumes, []model.Resource{
+	equal(t, "consumes", contract.Consumes.Rest, []model.Resource{
 		{Provider: "payments_api", Method: "GET", Path: "/charges/*", Responses: []model.Response{{Status: 200}, {Status: 404}}, Location: first},
 	})
 }
