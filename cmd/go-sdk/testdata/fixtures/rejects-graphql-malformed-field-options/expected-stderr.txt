@@ -1,0 +1,6 @@
+clients.go:8 "scalar=" replaces the type of the field: remove "type=" and "union=" from the bidirekt tag
+clients.go:9 "scalar=" replaces the type of the field: remove "type=" and "union=" from the bidirekt tag
+clients.go:10 cannot read "scalar=" in the bidirekt tag: write "scalar=" followed by the name of the GraphQL scalar, as in scalar=DateTime
+clients.go:11 cannot read "arguments=[]ReviewsArgs" in the bidirekt tag: write "arguments=" followed by the name of the schema of the arguments, as in arguments=ReviewsArgs
+clients.go:12 schema "VisitsArgs" is not declared: reference a schema by its name in the contract
+clients.go:13 cannot read "argument=CommentsArgs" in the bidirekt tag: write "<key>=<value>" with key name, type, items, values, optional, nullable, description or union, and for GraphQL scalar or arguments

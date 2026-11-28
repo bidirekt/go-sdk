@@ -16,6 +16,8 @@ const tagKey = "bidirekt"
 
 var fieldKeys = []string{"name", "type", "items", "values", "optional", "nullable", "description", "union"}
 
+var graphqlFieldKeys = []string{"scalar", "arguments"}
+
 var primitiveTypes = []string{"string", "integer", "float", "number", "boolean"}
 
 var schemaNamePattern = regexp.MustCompile(`^[^\s<>\[\],:={}'"]+$`)
@@ -35,6 +37,8 @@ type fieldOptions struct {
 	optional    *bool
 	nullable    *bool
 	description string
+	scalar      string
+	arguments   string
 }
 
 type structTag struct {
@@ -158,8 +162,8 @@ func valueToFieldOptions(value string) (fieldOptions, string) {
 	values := map[string]string{}
 	for _, argument := range arguments[1:] {
 		key, optionValue, hasValue := strings.Cut(argument, "=")
-		if !hasValue || !slices.Contains(fieldKeys, key) {
-			return fieldOptions{}, unreadable(argument, `"<key>=<value>" with key `+keysToText(fieldKeys))
+		if !hasValue || (!slices.Contains(fieldKeys, key) && !slices.Contains(graphqlFieldKeys, key)) {
+			return fieldOptions{}, unreadable(argument, `"<key>=<value>" with key `+keysToText(fieldKeys)+", and for GraphQL "+keysToText(graphqlFieldKeys))
 		}
 		if _, repeated := values[key]; repeated {
 			return fieldOptions{}, fmt.Sprintf(`"%s=" is declared more than once in the bidirekt tag: keep one`, key)
@@ -213,6 +217,14 @@ func optionToValue(key, value, argument string) (string, string) {
 		if !schemaNamePattern.MatchString(value) || value == "array" || value == "map" {
 			return "", unreadable(argument, fmt.Sprintf(`"%s=" followed by string, integer, float, number, boolean or a schema name`, key))
 		}
+	case "scalar":
+		if !schemaNamePattern.MatchString(value) {
+			return "", unreadable(argument, `"scalar=" followed by the name of the GraphQL scalar, as in scalar=DateTime`)
+		}
+	case "arguments":
+		if !schemaNamePattern.MatchString(value) {
+			return "", unreadable(argument, `"arguments=" followed by the name of the schema of the arguments, as in arguments=ReviewsArgs`)
+		}
 	}
 	return value, ""
 }
@@ -228,7 +240,7 @@ func typeToFix(value string) string {
 }
 
 func valuesToFieldOptions(values map[string]string) (fieldOptions, string) {
-	options := fieldOptions{name: values["name"], description: values["description"]}
+	options := fieldOptions{name: values["name"], description: values["description"], scalar: values["scalar"], arguments: values["arguments"]}
 	for key, target := range map[string]**bool{"optional": &options.optional, "nullable": &options.nullable} {
 		if value, found := values[key]; found {
 			flag := value == "true"
@@ -239,9 +251,12 @@ func valuesToFieldOptions(values map[string]string) (fieldOptions, string) {
 	_, hasItems := values["items"]
 	_, hasValues := values["values"]
 	union, hasUnion := values["union"]
+	_, hasScalar := values["scalar"]
 	switch {
 	case hasType && hasUnion:
 		return fieldOptions{}, `declare either "type=" or "union=" in the bidirekt tag, not both`
+	case hasScalar && (hasType || hasUnion):
+		return fieldOptions{}, `"scalar=" replaces the type of the field: remove "type=" and "union=" from the bidirekt tag`
 	case hasItems && typeName != "array":
 		return fieldOptions{}, `"items=" is declared without type=array in the bidirekt tag: write type=array or remove "items="`
 	case hasValues && typeName != "map":

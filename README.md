@@ -396,7 +396,7 @@ var _ = bidirekt.RestProvides(
 
 ```text
 pet.go:13 cannot translate "time.Time" to a contract type: declare it with bidirekt:"field type=<type>"
-pet.go:15 cannot read "descripton='In kilograms'" in the bidirekt tag: write "<key>=<value>" with key name, type, items, values, optional, nullable, description or union
+pet.go:15 cannot read "descripton='In kilograms'" in the bidirekt tag: write "<key>=<value>" with key name, type, items, values, optional, nullable, description or union, and for GraphQL scalar or arguments
 pet.go:19 method "get" must be uppercase: write "GET"
 ```
 
@@ -558,7 +558,7 @@ The contract describes what the code writes, not the type it declares. The Go ty
 
 - `cannot translate "time.Time" to a contract type: declare it with bidirekt:"field type=<type>"`
 - `cannot translate struct "Owner": mark the fields of the contract with bidirekt:"field"`
-- `cannot read "descripton='In kilograms'" in the bidirekt tag: write "<key>=<value>" with key name, type, items, values, optional, nullable, description or union`
+- `cannot read "descripton='In kilograms'" in the bidirekt tag: write "<key>=<value>" with key name, type, items, values, optional, nullable, description or union, and for GraphQL scalar or arguments`
 - `description "In kilograms." must be ASCII letters and digits, with single spaces between words: remove or replace the other characters`
 - `an anonymous struct body has no schema name: name it with bidirekt.Named("<name>")`
 - `method "get" must be uppercase: write "GET"`

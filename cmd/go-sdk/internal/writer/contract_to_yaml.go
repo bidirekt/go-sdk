@@ -77,6 +77,9 @@ func consumedToYaml(consumes model.Protocols) *yamlMap {
 
 func protocolsToProviders(protocols model.Protocols) []string {
 	var providers []string
+	for _, operation := range protocols.Graphql.Operations {
+		providers = append(providers, operation.Provider)
+	}
 	for _, resource := range protocols.Rest {
 		providers = append(providers, resource.Provider)
 	}
@@ -86,6 +89,9 @@ func protocolsToProviders(protocols model.Protocols) []string {
 
 func protocolsOfProvider(protocols model.Protocols, provider string) model.Protocols {
 	return model.Protocols{
+		Graphql: model.Graphql{Operations: slices.DeleteFunc(slices.Clone(protocols.Graphql.Operations), func(operation model.Operation) bool {
+			return operation.Provider != provider
+		})},
 		Rest: slices.DeleteFunc(slices.Clone(protocols.Rest), func(resource model.Resource) bool { return resource.Provider != provider }),
 	}
 }
@@ -93,6 +99,9 @@ func protocolsOfProvider(protocols model.Protocols, provider string) model.Proto
 // The protocols are written in byte order of their names.
 func protocolsToYaml(protocols model.Protocols) *yamlMap {
 	blocks := &yamlMap{}
+	if len(protocols.Graphql.Operations) > 0 || len(protocols.Graphql.Graphs) > 0 {
+		blocks.add(nameKey("graphql"), graphqlToYaml(protocols.Graphql))
+	}
 	if len(protocols.Rest) > 0 {
 		blocks.add(nameKey("rest"), resourcesToYaml(protocols.Rest))
 	}
@@ -140,6 +149,12 @@ func nodeToYaml(node model.Node) *yamlMap {
 		fields.add(nameKey("members"), members)
 	case model.Primitive:
 		fields.add(nameKey("type"), scalar(shape.Type))
+	case model.Scalar:
+		fields.add(nameKey("type"), scalar("scalar"))
+		fields.add(nameKey("name"), scalar(shape.Name))
+	}
+	if node.Arguments != "" {
+		fields.add(nameKey("arguments"), scalar(node.Arguments))
 	}
 	if node.Optional {
 		fields.add(nameKey("optional"), trueValue{})

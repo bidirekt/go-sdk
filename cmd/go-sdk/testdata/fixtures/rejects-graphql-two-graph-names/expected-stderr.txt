@@ -1,0 +1,2 @@
+pets.go:7 the graph is declared as "petstore_graph" and "other_graph": declare one graph name in every bidirekt.Graph
+reviews.go:7 the graph is declared as "petstore_graph" and "other_graph": declare one graph name in every bidirekt.Graph

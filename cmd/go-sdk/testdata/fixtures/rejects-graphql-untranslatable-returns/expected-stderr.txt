@@ -1,0 +1,7 @@
+clients.go:15 bidirekt.Returns names the schema "Pet", whose name bidirekt.Named cannot change: rename it with bidirekt.Schema(..., bidirekt.Named("Animal"))
+clients.go:17 cannot translate "map[string]Pet" as returns: return a struct, a type declared with bidirekt.Enum, a string, a number or a boolean, in a slice or behind a pointer
+clients.go:19 cannot translate an anonymous struct as returns: declare a struct with the fields of the contract marked with bidirekt:"field" and use it in bidirekt.Returns
+clients.go:23 cannot translate "time.Time" as returns: encoding/json writes it with its MarshalJSON, so return a struct with it in a field marked with bidirekt:"field scalar=<name>"
+clients.go:25 nil has no schema to return: write a value of the type the call reads, as bidirekt.Returns(Pet{}) or bidirekt.Returns((*Pet)(nil))
+clients.go:27 cannot translate "Status" as the arguments: declare a struct with the arguments marked with bidirekt:"field" and use it in bidirekt.Arguments
+clients.go:29 cannot translate "[]Pet" as the arguments: declare a struct with the arguments marked with bidirekt:"field" and use it in bidirekt.Arguments
