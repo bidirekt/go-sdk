@@ -13,3 +13,4 @@ clients.go:40 the field of bidirekt.Query is empty: write the name of the field 
 clients.go:42 the graph name of bidirekt.Graph is empty: write bidirekt.Graph("<name>")
 clients.go:45 bidirekt.Named is declared more than once in this bidirekt.Returns: keep one
 clients.go:49 bidirekt.Named is empty: write the name of the schema
+clients.go:56 arguments of bidirekt.Returns must be written in place, one by one: write them instead of "two()"

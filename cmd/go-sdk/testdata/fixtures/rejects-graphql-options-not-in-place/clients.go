@@ -48,3 +48,9 @@ var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("search"),
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("featured"),
 	bidirekt.Returns([]Pet{}, bidirekt.Named("")),
 )
+
+func two() (Pet, bidirekt.ReturnsOption) {
+	return Pet{}, nil
+}
+
+var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("pair"), bidirekt.Returns(two()))

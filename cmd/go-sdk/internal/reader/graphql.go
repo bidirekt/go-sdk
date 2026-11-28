@@ -27,6 +27,7 @@ func (this *reading) readGraphqlConsumes(pkg *packages.Package, declaration sdkC
 			continue
 		}
 		if isMultiValueCall(pkg.TypesInfo, call) {
+			hasReturns = hasReturns || function == "Returns"
 			readable = false
 			continue
 		}
@@ -129,21 +130,40 @@ func (this *reading) readReturns(pkg *packages.Package, returns sdkCall) (model.
 // name is the name the returns takes when it is not a struct or an enum alone.
 func (this *reading) typeToReturnsNode(original types.Type, place typePlace) (model.Node, string, bool) {
 	written := types.Unalias(original)
+	_, isPointer := written.Underlying().(*types.Pointer)
+	if !isPointer && hasMarshaler(written) {
+		this.addErrorAt(place.position, "cannot translate %q as returns: encoding/json writes it with its %s, so return a struct with it in a field marked with bidirekt:\"field scalar=<name>\"", typeToText(written, place.pkg), typeToMarshaler(written))
+		return model.Node{}, "", false
+	}
+	var unwrapped types.Type
 	switch shape := written.Underlying().(type) {
 	case *types.Pointer:
-		node, name, readable := this.typeToReturnsNode(shape.Elem(), place)
-		node.Nullable = true
-		return node, name + "OrNull", readable
+		unwrapped = shape.Elem()
 	case *types.Slice:
 		if !isBytes(shape) {
-			items, name, readable := this.typeToReturnsNode(shape.Elem(), place)
-			return model.Node{Shape: model.Array{Items: items}}, name + "List", readable
+			unwrapped = shape.Elem()
 		}
 	case *types.Array:
-		items, name, readable := this.typeToReturnsNode(shape.Elem(), place)
-		return model.Node{Shape: model.Array{Items: items}}, name + "List", readable
+		unwrapped = shape.Elem()
 	}
-	if !this.isReturnedLeaf(written, place) {
+	if unwrapped == nil {
+		return this.typeToReturnedLeafNode(original, place)
+	}
+	leave, entered := this.enterInPlace(original, place)
+	if !entered {
+		return model.Node{}, "", false
+	}
+	defer leave()
+	node, name, readable := this.typeToReturnsNode(unwrapped, place)
+	if isPointer {
+		node.Nullable = true
+		return node, name + "OrNull", readable
+	}
+	return model.Node{Shape: model.Array{Items: node}}, name + "List", readable
+}
+
+func (this *reading) typeToReturnedLeafNode(original types.Type, place typePlace) (model.Node, string, bool) {
+	if !this.isReturnedLeaf(types.Unalias(original), place) {
 		return model.Node{}, "", false
 	}
 	node, readable := this.typeToNode(original, place)
@@ -164,8 +184,6 @@ func (this *reading) isReturnedLeaf(written types.Type, place typePlace) bool {
 	_, isStruct := written.Underlying().(*types.Struct)
 	_, isBasic := written.Underlying().(*types.Basic)
 	switch {
-	case hasMarshaler(written):
-		this.addErrorAt(place.position, "cannot translate %q as returns: encoding/json writes it with its %s, so return a struct with it in a field marked with bidirekt:\"field scalar=<name>\"", typeToText(written, place.pkg), typeToMarshaler(written))
 	case isStruct && !isNamed:
 		this.addErrorAt(place.position, "cannot translate an anonymous struct as returns: declare a struct with the fields of the contract marked with bidirekt:\"field\" and use it in bidirekt.Returns")
 	case isStruct || isBasic:

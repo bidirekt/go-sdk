@@ -3,7 +3,7 @@ provides:
   graphql:
     graph: petstore_graph
 consumes:
-  owners_api:
+  petstore_graph:
     graphql:
       query:
         owner:

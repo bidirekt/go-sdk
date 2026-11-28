@@ -12,6 +12,14 @@ type Pet struct {
 
 type Status string
 
+type Tree []Tree
+
+type Tags []string
+
+func (Tags) MarshalJSON() ([]byte, error) {
+	return []byte(`"tags"`), nil
+}
+
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("pet"), bidirekt.Returns(Pet{}, bidirekt.Named("Animal")))
 
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("byName"), bidirekt.Returns(map[string]Pet{}))
@@ -27,3 +35,7 @@ var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("nothing"), bidi
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("status"), bidirekt.Arguments(Status("")), bidirekt.Returns(Pet{}))
 
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("pets"), bidirekt.Arguments([]Pet{}), bidirekt.Returns([]Pet{}))
+
+var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("tree"), bidirekt.Returns(Tree{}))
+
+var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("tags"), bidirekt.Returns(Tags{}))

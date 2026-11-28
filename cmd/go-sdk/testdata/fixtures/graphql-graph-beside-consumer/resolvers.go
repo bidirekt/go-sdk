@@ -10,4 +10,4 @@ type Owner struct {
 
 var _ = bidirekt.Graph("petstore_graph")
 
-var _ = bidirekt.GraphqlConsumes("owners_api", bidirekt.Query("owner"), bidirekt.Returns(Owner{}))
+var _ = bidirekt.GraphqlConsumes("petstore_graph", bidirekt.Query("owner"), bidirekt.Returns(Owner{}))
