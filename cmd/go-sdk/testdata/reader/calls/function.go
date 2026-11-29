@@ -5,7 +5,7 @@ import (
 )
 
 func routes() {
-	_ = bidirekt.Provides("PUT", "/inside",
+	_ = bidirekt.RestProvides("PUT", "/inside",
 		bidirekt.Response(204, nil),
 	)
 }

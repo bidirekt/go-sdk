@@ -32,7 +32,7 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/products",
+var _ = bidirekt.RestProvides(http.MethodGet, "/products",
 	bidirekt.Response(http.StatusOK, []catalog.Product{}, bidirekt.Named("ProductPage")),
 )
 
@@ -48,7 +48,7 @@ func (this *Server) listProducts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, page)
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/products/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/products/*",
 	bidirekt.Response(http.StatusOK, catalog.Product{}),
 	bidirekt.Response(http.StatusNotFound, nil),
 )
@@ -64,7 +64,7 @@ func (this *Server) getProduct(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, product)
 }
 
-var _ = bidirekt.Provides(http.MethodPut, "/products/*",
+var _ = bidirekt.RestProvides(http.MethodPut, "/products/*",
 	bidirekt.Request(catalog.Product{}),
 	bidirekt.Response(http.StatusOK, catalog.Product{}),
 	bidirekt.Response(http.StatusBadRequest, nil),

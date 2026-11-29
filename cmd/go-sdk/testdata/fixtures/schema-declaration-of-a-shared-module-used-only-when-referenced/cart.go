@@ -10,10 +10,10 @@ type LineItem struct {
 	Quantity int    `json:"quantity" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/cart",
+var _ = bidirekt.RestProvides("GET", "/cart",
 	bidirekt.Response(200, []LineItem{}),
 )
 
-var _ = bidirekt.Provides("GET", "/customer",
+var _ = bidirekt.RestProvides("GET", "/customer",
 	bidirekt.Response(200, shared.Customer{}),
 )

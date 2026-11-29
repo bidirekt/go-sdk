@@ -10,6 +10,6 @@ type Owner struct {
 	Pets []pets.Pet `json:"pets" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/owners/*",
+var _ = bidirekt.RestProvides("GET", "/owners/*",
 	bidirekt.Response(200, Owner{}),
 )

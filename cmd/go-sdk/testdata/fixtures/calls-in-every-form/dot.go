@@ -21,6 +21,6 @@ type PetMood string
 
 var _ = ((Enum[PetMood]))("calm", "playful")
 
-var _ = ((Consumes))("petstore_reviews", "GET", "/ratings",
+var _ = ((RestConsumes))("petstore_reviews", "GET", "/ratings",
 	((Response))(200, nil),
 )

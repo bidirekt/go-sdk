@@ -6,8 +6,8 @@ index d3c1f7b..5e13322 100644
  	writeJSON(w, http.StatusCreated, this.store.Add(newPet))
  }
  
--var _ = bidirekt.Provides("GET", "/pets/*",
-+var _ = bidirekt.Provides("get", "/pets/*",
+-var _ = bidirekt.RestProvides("GET", "/pets/*",
++var _ = bidirekt.RestProvides("get", "/pets/*",
  	bidirekt.Response(http.StatusOK, pets.Pet{}),
  	bidirekt.Response(http.StatusNotFound, nil),
  )

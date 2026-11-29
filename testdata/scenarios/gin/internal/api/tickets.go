@@ -14,7 +14,7 @@ type TicketHandler struct {
 	service *tickets.Service
 }
 
-var _ = bidirekt.Provides("POST", "/api/tickets",
+var _ = bidirekt.RestProvides("POST", "/api/tickets",
 	bidirekt.Request(BookTicketRequest{}),
 	bidirekt.Response(http.StatusCreated, TicketResponse{}),
 	bidirekt.Response(http.StatusBadRequest, ErrorResponse{}),
@@ -35,7 +35,7 @@ func (this *TicketHandler) Book(c *gin.Context) {
 	c.JSON(http.StatusCreated, ticketToResponse(ticket))
 }
 
-var _ = bidirekt.Provides("GET", "/api/tickets/*",
+var _ = bidirekt.RestProvides("GET", "/api/tickets/*",
 	bidirekt.Response(http.StatusOK, TicketResponse{}),
 	bidirekt.Response(http.StatusNotFound, ErrorResponse{}),
 )
@@ -49,7 +49,7 @@ func (this *TicketHandler) Get(c *gin.Context) {
 	c.JSON(http.StatusOK, ticketToResponse(ticket))
 }
 
-var _ = bidirekt.Provides("POST", "/api/tickets/*/cancel",
+var _ = bidirekt.RestProvides("POST", "/api/tickets/*/cancel",
 	bidirekt.Request(nil),
 	bidirekt.Response(http.StatusOK, TicketResponse{}),
 	bidirekt.Response(http.StatusNotFound, ErrorResponse{}),
@@ -69,7 +69,7 @@ func (this *TicketHandler) Cancel(c *gin.Context) {
 	c.JSON(http.StatusOK, ticketToResponse(ticket))
 }
 
-var _ = bidirekt.Provides("GET", "/api/tickets/stats",
+var _ = bidirekt.RestProvides("GET", "/api/tickets/stats",
 	bidirekt.Response(http.StatusOK, struct {
 		Active   int `json:"active" bidirekt:"field"`
 		Canceled int `json:"canceled" bidirekt:"field"`

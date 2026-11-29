@@ -151,7 +151,7 @@ func TestShowsTheCheckMessagesGeneratePrints(t *testing.T) {
 
 import "github.com/bidirekt/go-sdk"
 
-var _ = bidirekt.Provides("GET", "/health", bidirekt.Response(204, nil))
+var _ = bidirekt.RestProvides("GET", "/health", bidirekt.Response(204, nil))
 `})
 
 	missing := command.ArgsToResult([]string{"generate", "--check"}, dir)

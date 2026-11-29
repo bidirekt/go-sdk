@@ -1,0 +1,2 @@
+pets.go:18 warning: bidirekt.Provides is deprecated: write bidirekt.RestProvides
+pets.go:23 warning: bidirekt.Consumes is deprecated: write bidirekt.RestConsumes

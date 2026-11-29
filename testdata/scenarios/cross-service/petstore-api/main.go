@@ -22,7 +22,7 @@ func writeJSON(w http.ResponseWriter, status int, body any) {
 	_ = json.NewEncoder(w).Encode(body)
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/pets",
+var _ = bidirekt.RestProvides(http.MethodGet, "/pets",
 	bidirekt.Response(http.StatusOK, []pets.Pet{}),
 )
 
@@ -32,7 +32,7 @@ func (this *server) listPets(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, this.pets)
 }
 
-var _ = bidirekt.Provides(http.MethodPost, "/pets",
+var _ = bidirekt.RestProvides(http.MethodPost, "/pets",
 	bidirekt.Request(pets.NewPet{}),
 	bidirekt.Response(http.StatusCreated, pets.Pet{}),
 	bidirekt.Response(http.StatusUnprocessableEntity, nil),
@@ -51,7 +51,7 @@ func (this *server) createPet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, pet)
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/pets/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/pets/*",
 	bidirekt.Response(http.StatusOK, pets.Pet{}),
 	bidirekt.Response(http.StatusNotFound, nil),
 )

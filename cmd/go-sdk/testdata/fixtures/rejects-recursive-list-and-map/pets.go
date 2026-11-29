@@ -21,6 +21,6 @@ type Pet struct {
 	Chain      Chain[int] `json:"chain" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/trees",
+var _ = bidirekt.RestProvides("GET", "/trees",
 	bidirekt.Response(200, Tree{}),
 )

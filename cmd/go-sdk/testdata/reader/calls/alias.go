@@ -6,6 +6,6 @@ import (
 	sdk "github.com/bidirekt/go-sdk"
 )
 
-var _ = sdk.Provides(http.MethodGet, "/alias",
+var _ = sdk.RestProvides(http.MethodGet, "/alias",
 	sdk.Response(http.StatusOK, nil),
 )

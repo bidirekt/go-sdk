@@ -12,10 +12,10 @@ type PetList struct {
 	Total int `json:"total" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/pets",
+var _ = bidirekt.RestProvides("GET", "/pets",
 	bidirekt.Response(200, []Pet{}),
 )
 
-var _ = bidirekt.Provides("GET", "/pets/featured",
+var _ = bidirekt.RestProvides("GET", "/pets/featured",
 	bidirekt.Response(200, []Pet{}, bidirekt.Named("Pet")),
 )

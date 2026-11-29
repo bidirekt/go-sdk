@@ -6,6 +6,6 @@ import (
 
 var petsPath = "/pets"
 
-var _ = bidirekt.Provides("GET", petsPath,
+var _ = bidirekt.RestProvides("GET", petsPath,
 	bidirekt.Response(200, nil),
 )

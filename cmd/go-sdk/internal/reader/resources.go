@@ -17,7 +17,7 @@ func (this *reading) readResource(pkg *packages.Package, declaration sdkCall) {
 		return
 	}
 	fixed := 2
-	if declaration.function == "Consumes" {
+	if declaration.function == "RestConsumes" {
 		fixed = 3
 	}
 	values := make([]string, 0, fixed)
@@ -29,7 +29,7 @@ func (this *reading) readResource(pkg *packages.Package, declaration sdkCall) {
 		values = append(values, value)
 	}
 	resource := model.Resource{Location: this.location(declaration.call)}
-	if declaration.function == "Consumes" {
+	if declaration.function == "RestConsumes" {
 		resource.Provider, values = values[0], values[1:]
 	}
 	resource.Method, resource.Path = values[0], values[1]
@@ -44,7 +44,7 @@ func (this *reading) readResource(pkg *packages.Package, declaration sdkCall) {
 	if !readable {
 		return
 	}
-	if declaration.function == "Consumes" {
+	if declaration.function == "RestConsumes" {
 		this.result.Contract.Consumes = append(this.result.Contract.Consumes, resource)
 		return
 	}

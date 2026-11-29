@@ -15,7 +15,7 @@ func providedToMerged(provides []Resource) ([]Resource, []Diagnostic) {
 		if len(group) == 1 {
 			continue
 		}
-		message := fmt.Sprintf(`"%s %s" is provided by more than one bidirekt.Provides: declare each method and path in one bidirekt.Provides`, group[0].Method, group[0].Path)
+		message := fmt.Sprintf(`"%s %s" is provided by more than one bidirekt.RestProvides: declare each method and path in one bidirekt.RestProvides`, group[0].Method, group[0].Path)
 		for _, resource := range group {
 			errors = append(errors, Diagnostic{Message: message, Location: resource.Location})
 		}
@@ -23,7 +23,7 @@ func providedToMerged(provides []Resource) ([]Resource, []Diagnostic) {
 	return resources, errors
 }
 
-// The bidirekt.Consumes of the same provider, method and path are one resource with the statuses of all.
+// The bidirekt.RestConsumes of the same provider, method and path are one resource with the statuses of all.
 func consumedToMerged(consumes []Resource) ([]Resource, []Diagnostic) {
 	var resources []Resource
 	var errors []Diagnostic
@@ -65,13 +65,13 @@ func requestsToConflicts(first, other Resource, named string) []Diagnostic {
 	case first.Request == nil && other.Request == nil:
 		return nil
 	case first.Request == nil || other.Request == nil:
-		message := fmt.Sprintf("request of %s is declared in one bidirekt.Consumes and not in another: declare the same request in every bidirekt.Consumes", named)
+		message := fmt.Sprintf("request of %s is declared in one bidirekt.RestConsumes and not in another: declare the same request in every bidirekt.RestConsumes", named)
 		return []Diagnostic{{Message: message, Location: requestToLocation(first)}, {Message: message, Location: requestToLocation(other)}}
 	case first.Request.Schema == other.Request.Schema:
 		return nil
 	}
 	message := fmt.Sprintf(
-		"request of %s is declared as %s and %s: declare the same request in every bidirekt.Consumes",
+		"request of %s is declared as %s and %s: declare the same request in every bidirekt.RestConsumes",
 		named, schemaToText(first.Request.Schema), schemaToText(other.Request.Schema),
 	)
 	return []Diagnostic{{Message: message, Location: first.Request.Location}, {Message: message, Location: other.Request.Location}}

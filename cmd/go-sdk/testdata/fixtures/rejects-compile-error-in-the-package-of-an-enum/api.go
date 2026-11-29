@@ -13,6 +13,6 @@ type Ticket struct {
 	Status kinds.Status `json:"status" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/tickets/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/tickets/*",
 	bidirekt.Response(http.StatusOK, Ticket{}),
 )

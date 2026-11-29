@@ -34,7 +34,7 @@ func NewHandler() *Handler {
 	return &Handler{}
 }
 
-var _ = bidirekt.Provides(http.MethodGet, BasePath,
+var _ = bidirekt.RestProvides(http.MethodGet, BasePath,
 	bidirekt.Response(http.StatusOK, []Author{}),
 	bidirekt.Response(http.StatusUnauthorized, nil),
 )
@@ -46,7 +46,7 @@ func (this *Handler) List(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(this.authors)
 }
 
-var _ = bidirekt.Provides(http.MethodPost, BasePath,
+var _ = bidirekt.RestProvides(http.MethodPost, BasePath,
 	bidirekt.Request(NewAuthor{}),
 	bidirekt.Response(http.StatusCreated, Author{}),
 	bidirekt.Response(http.StatusBadRequest, nil),

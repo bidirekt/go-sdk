@@ -11,6 +11,6 @@ type Order struct {
 	Total  billing.Money `json:"total" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/orders/*",
+var _ = bidirekt.RestProvides("GET", "/orders/*",
 	bidirekt.Response(200, Order{}),
 )

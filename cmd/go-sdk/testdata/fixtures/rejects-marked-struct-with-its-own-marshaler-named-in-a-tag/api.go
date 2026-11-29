@@ -13,6 +13,6 @@ type Order struct {
 	Totals []any `json:"totals" bidirekt:"field type=array items=Money"`
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/orders/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/orders/*",
 	bidirekt.Response(http.StatusOK, Order{}),
 )

@@ -9,10 +9,10 @@ import (
 
 const pets = routes.Base + "/pets"
 
-var _ = bidirekt.Provides(http.MethodGet, pets,
+var _ = bidirekt.RestProvides(http.MethodGet, pets,
 	bidirekt.Response(http.StatusOK, nil),
 )
 
-var _ = bidirekt.Provides(http.MethodGet, routes.Base+"/owners",
+var _ = bidirekt.RestProvides(http.MethodGet, routes.Base+"/owners",
 	bidirekt.Response(http.StatusOK, nil),
 )

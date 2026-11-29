@@ -46,26 +46,26 @@ type Rating struct {
 	Stars int `json:"stars" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides("GET", "/pets/*",
+var _ = bidirekt.RestProvides("GET", "/pets/*",
 	bidirekt.Response(http.StatusOK, Pet{}),
 	bidirekt.Response(http.StatusNotFound, nil),
 )
 
-var _ = bidirekt.Provides(http.MethodPost, "/pets",
+var _ = bidirekt.RestProvides(http.MethodPost, "/pets",
 	bidirekt.Request(NewPet{}),
 	bidirekt.Response(http.StatusCreated, Pet{}),
 	bidirekt.Response(http.StatusBadRequest, nil),
 )
 
-var _ = bidirekt.Provides("GET", "/pets",
+var _ = bidirekt.RestProvides("GET", "/pets",
 	bidirekt.Response(http.StatusOK, []Pet{}),
 )
 
-var _ = bidirekt.Provides("GET", "/pets/adopted",
+var _ = bidirekt.RestProvides("GET", "/pets/adopted",
 	bidirekt.Response(http.StatusOK, []Pet{}, bidirekt.Named("AdoptedPets")),
 )
 
-var _ = bidirekt.Consumes("petstore_reviews", "GET", "/ratings/*",
+var _ = bidirekt.RestConsumes("petstore_reviews", "GET", "/ratings/*",
 	bidirekt.Response(http.StatusOK, Rating{}),
 	bidirekt.Response(http.StatusNotFound, nil),
 )
@@ -79,13 +79,21 @@ var _ = bidirekt.Schema(Pet{}, bidirekt.Named("PetResponse"))
 var _ = bidirekt.Schema(PetStatus(""), bidirekt.Named("Status"))
 
 func TestDeclarationsCompileAsPackageVariables(t *testing.T) {
-	resource := bidirekt.Provides("DELETE", "/pets/*", bidirekt.Response(http.StatusNoContent, nil))
+	resource := bidirekt.RestProvides("DELETE", "/pets/*", bidirekt.Response(http.StatusNoContent, nil))
 	schema := bidirekt.Schema(Owner{}, bidirekt.Named("PetOwner"))
 	enum := bidirekt.Enum(PetStatusAvailable)
 
-	equal(t, "Provides does nothing at runtime", resource, bidirekt.Resource{})
+	equal(t, "RestProvides does nothing at runtime", resource, bidirekt.Resource{})
 	equal(t, "Schema does nothing at runtime", schema, bidirekt.SchemaDeclaration{})
 	equal(t, "Enum does nothing at runtime", enum, bidirekt.EnumDeclaration{})
+}
+
+func TestDeprecatedNamesReturnTheSameResource(t *testing.T) {
+	provided := bidirekt.Provides("GET", "/pets", bidirekt.Response(http.StatusOK, Pet{}))                             //nolint:staticcheck // proves the deprecated wrapper
+	consumed := bidirekt.Consumes("petstore_reviews", "GET", "/ratings/*", bidirekt.Response(http.StatusOK, Rating{})) //nolint:staticcheck // proves the deprecated wrapper
+
+	equal(t, "Provides returns what RestProvides returns", provided, bidirekt.RestProvides("GET", "/pets", bidirekt.Response(http.StatusOK, Pet{})))
+	equal(t, "Consumes returns what RestConsumes returns", consumed, bidirekt.RestConsumes("petstore_reviews", "GET", "/ratings/*", bidirekt.Response(http.StatusOK, Rating{})))
 }
 
 func TestPackageImportsNothing(t *testing.T) {

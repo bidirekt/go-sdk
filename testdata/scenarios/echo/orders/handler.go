@@ -25,7 +25,7 @@ func (this *Handler) Register(group *echo.Group) {
 	group.PUT("/:id/status", this.ChangeStatus)
 }
 
-var _ = bidirekt.Provides(http.MethodPost, "/orders",
+var _ = bidirekt.RestProvides(http.MethodPost, "/orders",
 	bidirekt.Request(PlaceOrder{}),
 	bidirekt.Response(http.StatusCreated, Order{}),
 	bidirekt.Response(http.StatusBadRequest, shared.Error{}),
@@ -53,7 +53,7 @@ func (this *Handler) Place(c echo.Context) error {
 	return c.JSON(http.StatusCreated, order)
 }
 
-var _ = bidirekt.Provides(http.MethodGet, "/orders/*",
+var _ = bidirekt.RestProvides(http.MethodGet, "/orders/*",
 	bidirekt.Response(http.StatusOK, Order{}),
 	bidirekt.Response(http.StatusNotFound, shared.Error{}),
 )
@@ -72,7 +72,7 @@ type StatusChange struct {
 	Status Status `json:"status" bidirekt:"field"`
 }
 
-var _ = bidirekt.Provides(http.MethodPut, "/orders/*/status",
+var _ = bidirekt.RestProvides(http.MethodPut, "/orders/*/status",
 	bidirekt.Request(StatusChange{}),
 	bidirekt.Response(http.StatusOK, Order{}),
 	bidirekt.Response(http.StatusNotFound, shared.Error{}),

@@ -30,7 +30,7 @@ func writeProblem(w http.ResponseWriter, status int, detail string) {
 	writeJSON(w, status, Problem{Title: http.StatusText(status), Status: status, Detail: detail})
 }
 
-var _ = bidirekt.Provides(http.MethodGet, BasePath,
+var _ = bidirekt.RestProvides(http.MethodGet, BasePath,
 	bidirekt.Response(http.StatusOK, []Book{}),
 )
 
@@ -44,7 +44,7 @@ func (this *Handler) List(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, all)
 }
 
-var _ = bidirekt.Provides(http.MethodPost, BasePath,
+var _ = bidirekt.RestProvides(http.MethodPost, BasePath,
 	bidirekt.Request(BookInput{}),
 	bidirekt.Response(http.StatusCreated, Book{}),
 	bidirekt.Response(http.StatusBadRequest, Problem{}),
@@ -68,7 +68,7 @@ func (this *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, book)
 }
 
-var _ = bidirekt.Provides(http.MethodGet, BasePath+"/*",
+var _ = bidirekt.RestProvides(http.MethodGet, BasePath+"/*",
 	bidirekt.Response(http.StatusOK, Book{}),
 	bidirekt.Response(http.StatusNotFound, Problem{}),
 )
@@ -84,7 +84,7 @@ func (this *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, book)
 }
 
-var _ = bidirekt.Provides(http.MethodPut, BasePath+"/*",
+var _ = bidirekt.RestProvides(http.MethodPut, BasePath+"/*",
 	bidirekt.Request(BookInput{}),
 	bidirekt.Response(http.StatusOK, Book{}),
 	bidirekt.Response(http.StatusBadRequest, Problem{}),
@@ -110,7 +110,7 @@ func (this *Handler) Replace(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, book)
 }
 
-var _ = bidirekt.Provides(http.MethodDelete, BasePath+"/*",
+var _ = bidirekt.RestProvides(http.MethodDelete, BasePath+"/*",
 	bidirekt.Response(http.StatusNoContent, nil),
 	bidirekt.Response(http.StatusNotFound, Problem{}),
 )
