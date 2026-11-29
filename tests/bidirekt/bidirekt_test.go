@@ -78,6 +78,21 @@ var _ = bidirekt.Schema(Pet{}, bidirekt.Named("PetResponse"))
 
 var _ = bidirekt.Schema(PetStatus(""), bidirekt.Named("Status"))
 
+type PetArgs struct {
+	ID int64 `json:"id" bidirekt:"field"`
+}
+
+var _ = bidirekt.GraphqlConsumes("petstore_graph", bidirekt.Query("pet"),
+	bidirekt.Arguments(PetArgs{}),
+	bidirekt.Returns((*Pet)(nil), bidirekt.Named("MaybePet")),
+)
+
+var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Mutation("adoptPet"),
+	bidirekt.Returns(false),
+)
+
+var _ = bidirekt.Graph("petstore_graph")
+
 func TestDeclarationsCompileAsPackageVariables(t *testing.T) {
 	resource := bidirekt.RestProvides("DELETE", "/pets/*", bidirekt.Response(http.StatusNoContent, nil))
 	schema := bidirekt.Schema(Owner{}, bidirekt.Named("PetOwner"))
@@ -86,6 +101,14 @@ func TestDeclarationsCompileAsPackageVariables(t *testing.T) {
 	equal(t, "RestProvides does nothing at runtime", resource, bidirekt.Resource{})
 	equal(t, "Schema does nothing at runtime", schema, bidirekt.SchemaDeclaration{})
 	equal(t, "Enum does nothing at runtime", enum, bidirekt.EnumDeclaration{})
+}
+
+func TestGraphqlDeclarationsCompileAsPackageVariables(t *testing.T) {
+	consumed := bidirekt.GraphqlConsumes("petstore_graph", bidirekt.Query("pets"), bidirekt.Returns([]Pet{}))
+	graph := bidirekt.Graph("petstore_graph")
+
+	equal(t, "GraphqlConsumes does nothing at runtime", consumed, bidirekt.Resource{})
+	equal(t, "Graph does nothing at runtime", graph, bidirekt.GraphDeclaration{})
 }
 
 func TestDeprecatedNamesReturnTheSameResource(t *testing.T) {

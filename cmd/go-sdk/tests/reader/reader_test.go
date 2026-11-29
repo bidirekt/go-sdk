@@ -43,7 +43,7 @@ func TestRecognizesCallsByTheirPackageOfOrigin(t *testing.T) {
 	if len(result.Errors) != 0 {
 		t.Errorf("errors: got %#v, want none", result.Errors)
 	}
-	equal(t, "an import with an alias, a call inside a function, http.MethodGet and http.StatusOK count; a Provides of another package, a _test.go file and a file outside the build tags do not", result.Contract.Provides, []model.Resource{
+	equal(t, "an import with an alias, a call inside a function, http.MethodGet and http.StatusOK count; a Provides of another package, a _test.go file and a file outside the build tags do not", result.Contract.Provides.Rest, []model.Resource{
 		{
 			Method:    "GET",
 			Path:      "/alias",
@@ -57,7 +57,7 @@ func TestRecognizesCallsByTheirPackageOfOrigin(t *testing.T) {
 			Location:  at(dir, "function.go", 8),
 		},
 	})
-	equal(t, "a dot import counts", result.Contract.Consumes, []model.Resource{
+	equal(t, "a dot import counts", result.Contract.Consumes.Rest, []model.Resource{
 		{
 			Provider:  "petstore_reviews",
 			Method:    "POST",
@@ -78,7 +78,7 @@ func TestReadsTheUsedEnumsButNotResourcesOfAnotherWorkspaceModule(t *testing.T) 
 	if len(result.Errors) != 0 {
 		t.Errorf("errors: got %#v, want none", result.Errors)
 	}
-	equal(t, "resources of the project only", result.Contract.Provides, []model.Resource{
+	equal(t, "resources of the project only", result.Contract.Provides.Rest, []model.Resource{
 		{
 			Method:    "GET",
 			Path:      "/pets",
@@ -187,7 +187,7 @@ func TestIgnoresAnErrorInAPackageWithoutDeclarations(t *testing.T) {
 	if len(result.Errors) != 0 {
 		t.Errorf("errors: got %#v, want none", result.Errors)
 	}
-	equal(t, "provides", result.Contract.Provides, []model.Resource{
+	equal(t, "provides", result.Contract.Provides.Rest, []model.Resource{
 		{
 			Method:    "GET",
 			Path:      "/pets",

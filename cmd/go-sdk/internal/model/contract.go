@@ -12,9 +12,19 @@ type Diagnostic struct {
 }
 
 type Contract struct {
-	Provides []Resource
-	Consumes []Resource
+	Provides Protocols
+	Consumes Protocols
 	Schemas  []NamedSchema
+}
+
+// A consumed block carries its provider in each of its declarations.
+type Protocols struct {
+	Graphql Graphql
+	Rest    []Resource
+}
+
+func (this Protocols) IsEmpty() bool {
+	return len(this.Graphql.Operations) == 0 && len(this.Graphql.Graphs) == 0 && len(this.Rest) == 0
 }
 
 type Resource struct {
@@ -46,8 +56,10 @@ type NamedSchema struct {
 	Derived  bool
 }
 
+// Arguments, the schema of the arguments of a GraphQL field, belongs to GraphQL only.
 type Node struct {
 	Shape       Shape
+	Arguments   string
 	Optional    bool
 	Nullable    bool
 	Description string
@@ -85,6 +97,10 @@ type Ref struct {
 	Schema string
 }
 
+type Scalar struct {
+	Name string
+}
+
 type Property struct {
 	Name     string
 	Node     Node
@@ -103,3 +119,4 @@ func (Map) shape()       {}
 func (Enum) shape()      {}
 func (Union) shape()     {}
 func (Ref) shape()       {}
+func (Scalar) shape()    {}

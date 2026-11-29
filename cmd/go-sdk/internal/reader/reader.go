@@ -91,6 +91,8 @@ func (this *reading) read() {
 	}
 	this.readProjectStructs()
 	this.readCalls(project, this.readResource, "RestProvides", "RestConsumes")
+	this.readCalls(project, this.readGraphqlConsumes, "GraphqlConsumes")
+	this.readCalls(project, this.readGraph, "Graph")
 	this.readSchemaDeclarationTypes()
 	this.readTagReferences()
 	contractTypeNames := this.schemasToContractTypeNames()

@@ -7,6 +7,16 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
+var optionsInPlace = map[string][]string{
+	"RestProvides":    {"Request", "Response"},
+	"RestConsumes":    {"Request", "Response"},
+	"GraphqlConsumes": {"Query", "Mutation", "Arguments", "Returns"},
+	"Request":         {"Named"},
+	"Response":        {"Named"},
+	"Schema":          {"Named"},
+	"Returns":         {"Named"},
+}
+
 func (this *reading) packageToCallsWithArgumentsInPlace(pkg *packages.Package) []sdkCall {
 	var calls []sdkCall
 	for _, call := range packageToCalls(pkg) {
@@ -23,12 +33,8 @@ func (this *reading) readOptionsInPlace(each packageCalls) {
 	info := each.pkg.TypesInfo
 	inPlace := map[*ast.CallExpr]bool{}
 	for _, call := range each.calls {
-		options := []string{"Named"}
-		if call.function == "RestProvides" || call.function == "RestConsumes" {
-			options = []string{"Request", "Response"}
-		}
 		for _, arg := range call.call.Args {
-			if option, _, found := callToSDKOption(info, arg, options...); found {
+			if option, _, found := callToSDKOption(info, arg, optionsInPlace[call.function]...); found {
 				inPlace[option] = true
 			}
 		}
@@ -41,7 +47,9 @@ func (this *reading) readOptionsInPlace(each packageCalls) {
 		case "Request", "Response":
 			this.addError(call.call, "bidirekt.%s must be written in place, as an argument of bidirekt.RestProvides or bidirekt.RestConsumes", call.function)
 		case "Named":
-			this.addError(call.call, "bidirekt.Named must be written in place, as an argument of bidirekt.Request, bidirekt.Response or bidirekt.Schema")
+			this.addError(call.call, "bidirekt.Named must be written in place, as an argument of bidirekt.Request, bidirekt.Response, bidirekt.Schema or bidirekt.Returns")
+		case "Query", "Mutation", "Arguments", "Returns":
+			this.addError(call.call, "bidirekt.%s must be written in place, as an argument of bidirekt.GraphqlConsumes", call.function)
 		}
 	}
 }

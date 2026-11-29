@@ -26,6 +26,8 @@ func (this *reading) fieldToNode(field *directField) model.Node {
 	case options.declared != nil:
 		node = *options.declared
 		node.Nullable = isPointer(written)
+	case options.scalar != "":
+		node = typeToScalarNode(written, options.scalar)
 	case field.quoted:
 		node = model.Node{Shape: model.Primitive{Type: "string"}, Nullable: isPointer(written)}
 	case options.union != nil && !reachesInterface(written, map[types.Type]bool{}):
@@ -44,25 +46,35 @@ func (this *reading) fieldToNode(field *directField) model.Node {
 		node.Nullable = *options.nullable
 	}
 	node.Description = options.description
+	node.Arguments = options.arguments
 	this.fieldNodes[field.variable] = node
 	return node
 }
 
+// A scalar replaces the type the list and the pointers hold.
+func typeToScalarNode(written types.Type, name string) model.Node {
+	switch shape := types.Unalias(written).Underlying().(type) {
+	case *types.Pointer:
+		node := typeToScalarNode(shape.Elem(), name)
+		node.Nullable = true
+		return node
+	case *types.Slice:
+		if !isBytes(shape) {
+			return model.Node{Shape: model.Array{Items: typeToScalarNode(shape.Elem(), name)}}
+		}
+	case *types.Array:
+		return model.Node{Shape: model.Array{Items: typeToScalarNode(shape.Elem(), name)}}
+	}
+	return model.Node{Shape: model.Scalar{Name: name}}
+}
+
 func (this *reading) typeToNode(original types.Type, place typePlace) (model.Node, bool) {
 	written := types.Unalias(original)
-	// A struct is a ref to its schema; any other named type is written in place, so one that contains
-	// itself would never end.
-	if named, isNamed := written.(*types.Named); isNamed {
-		if _, isStruct := named.Underlying().(*types.Struct); !isStruct {
-			instance := types.TypeString(named, nil)
-			if this.inProgress[instance] {
-				this.addErrorAt(place.position, "cannot translate recursive type %q: only a struct can contain itself, so declare a struct with its fields marked with bidirekt:\"field\" and use it instead", typeToText(original, place.pkg))
-				return model.Node{}, false
-			}
-			this.inProgress[instance] = true
-			defer delete(this.inProgress, instance)
-		}
+	leave, entered := this.enterInPlace(original, place)
+	if !entered {
+		return model.Node{}, false
 	}
+	defer leave()
 	if pointer, isPointer := written.Underlying().(*types.Pointer); isPointer {
 		node, readable := this.typeToNode(pointer.Elem(), place)
 		node.Nullable = true
@@ -156,6 +168,25 @@ func (this *reading) structTypeToNode(written types.Type, fields *types.Struct, 
 	}
 	schema.referenced = true
 	return model.Node{Shape: model.Ref{Schema: schema.schema.Name}}, true
+}
+
+// A struct is a ref to its schema; any other named type is written in place, so one that contains
+// itself would never end.
+func (this *reading) enterInPlace(original types.Type, place typePlace) (func(), bool) {
+	named, isNamed := types.Unalias(original).(*types.Named)
+	if !isNamed {
+		return func() {}, true
+	}
+	if _, isStruct := named.Underlying().(*types.Struct); isStruct {
+		return func() {}, true
+	}
+	instance := types.TypeString(named, nil)
+	if this.inProgress[instance] {
+		this.addErrorAt(place.position, "cannot translate recursive type %q: only a struct can contain itself, so declare a struct with its fields marked with bidirekt:\"field\" and use it instead", typeToText(original, place.pkg))
+		return nil, false
+	}
+	this.inProgress[instance] = true
+	return func() { delete(this.inProgress, instance) }, true
 }
 
 func (this *reading) untranslatable(written types.Type, place typePlace) (model.Node, bool) {

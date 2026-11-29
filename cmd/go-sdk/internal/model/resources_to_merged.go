@@ -90,3 +90,22 @@ func schemaToText(schema string) string {
 	}
 	return `"` + schema + `"`
 }
+
+func resourcesToReferences(resources []Resource) []Reference {
+	var references []Reference
+	for _, resource := range resources {
+		bodies := []Body{}
+		if resource.Request != nil {
+			bodies = append(bodies, *resource.Request)
+		}
+		for _, response := range resource.Responses {
+			bodies = append(bodies, response.Body)
+		}
+		for _, body := range bodies {
+			if body.Schema != "" {
+				references = append(references, Reference(body))
+			}
+		}
+	}
+	return references
+}

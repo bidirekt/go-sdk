@@ -66,7 +66,7 @@ func generate(options generateOptions, cwd string) Result {
 }
 
 func isEmpty(contract model.Contract) bool {
-	return len(contract.Provides) == 0 && len(contract.Consumes) == 0 && len(contract.Schemas) == 0
+	return contract.Provides.IsEmpty() && contract.Consumes.IsEmpty() && len(contract.Schemas) == 0
 }
 
 func relativePathToAbsolute(base, path string) string {

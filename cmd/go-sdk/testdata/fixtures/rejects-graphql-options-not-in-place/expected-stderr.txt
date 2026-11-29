@@ -1,0 +1,16 @@
+clients.go:15 bidirekt.Query must be written in place, as an argument of bidirekt.GraphqlConsumes
+clients.go:17 "pet" is not an operation written in place: write bidirekt.Query("<field>") or bidirekt.Mutation("<field>") as an argument of bidirekt.GraphqlConsumes
+clients.go:19 bidirekt.Returns must be written in place, as an argument of bidirekt.GraphqlConsumes
+clients.go:21 "returns" is not an option written in place: write bidirekt.Arguments(...) or bidirekt.Returns(...) as an argument of bidirekt.GraphqlConsumes
+clients.go:23 bidirekt.Returns must be written in place, as an argument of bidirekt.GraphqlConsumes
+clients.go:25 options of bidirekt.GraphqlConsumes must be written in place, one by one: write them without ...
+clients.go:27 bidirekt.Named must be written in place, as an argument of bidirekt.Request, bidirekt.Response, bidirekt.Schema or bidirekt.Returns
+clients.go:29 "name" is not an option written in place: write bidirekt.Named("<name>") as an argument of bidirekt.Returns
+clients.go:31 bidirekt.GraphqlConsumes needs bidirekt.Returns: write the schema the call reads as bidirekt.Returns(...)
+clients.go:35 bidirekt.GraphqlConsumes declares more than one bidirekt.Arguments: keep one
+clients.go:37 bidirekt.GraphqlConsumes declares more than one bidirekt.Returns: keep one
+clients.go:40 the field of bidirekt.Query is empty: write the name of the field the call reads
+clients.go:42 the graph name of bidirekt.Graph is empty: write bidirekt.Graph("<name>")
+clients.go:45 bidirekt.Named is declared more than once in this bidirekt.Returns: keep one
+clients.go:49 bidirekt.Named is empty: write the name of the schema
+clients.go:56 arguments of bidirekt.Returns must be written in place, one by one: write them instead of "two()"

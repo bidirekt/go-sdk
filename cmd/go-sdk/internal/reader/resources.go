@@ -45,10 +45,10 @@ func (this *reading) readResource(pkg *packages.Package, declaration sdkCall) {
 		return
 	}
 	if declaration.function == "RestConsumes" {
-		this.result.Contract.Consumes = append(this.result.Contract.Consumes, resource)
+		this.result.Contract.Consumes.Rest = append(this.result.Contract.Consumes.Rest, resource)
 		return
 	}
-	this.result.Contract.Provides = append(this.result.Contract.Provides, resource)
+	this.result.Contract.Provides.Rest = append(this.result.Contract.Provides.Rest, resource)
 }
 
 func (this *reading) readResourceOption(pkg *packages.Package, declaration sdkCall, arg ast.Expr, resource *model.Resource) bool {

@@ -120,16 +120,16 @@ func fullContract() model.Contract {
 	newCharge := body("NewCharge")
 	noRequest := body("")
 	return model.Contract{
-		Provides: []model.Resource{
+		Provides: model.Protocols{Rest: []model.Resource{
 			{Method: "POST", Path: "/pets", Request: &newPet, Responses: []model.Response{{Status: 400, Body: body("")}, {Status: 201, Body: body("Pet")}}, Location: at},
 			{Method: "GET", Path: "/pets/*", Responses: []model.Response{{Status: 404, Body: body("")}, {Status: 200, Body: body("Pet")}}, Location: at},
 			{Method: "GET", Path: "/pets", Responses: []model.Response{{Status: 200, Body: body("PetList")}}, Location: at},
 			{Method: "DELETE", Path: "/pets/*", Request: &noRequest, Responses: []model.Response{{Status: 204, Body: body("")}}, Location: at},
-		},
-		Consumes: []model.Resource{
+		}},
+		Consumes: model.Protocols{Rest: []model.Resource{
 			{Provider: "payments_api", Method: "POST", Path: "/charges", Request: &newCharge, Responses: []model.Response{{Status: 201, Body: body("Charge")}}, Location: at},
 			{Provider: "auth_api", Method: "GET", Path: "/me", Responses: []model.Response{{Status: 200, Body: body("")}}, Location: at},
-		},
+		}},
 		Schemas: []model.NamedSchema{
 			{Name: "PetList", Node: model.Node{Shape: model.Array{Items: ref("Pet")}}, Location: at},
 			{Name: "Pet", Node: model.Node{Shape: model.Object{Properties: []model.Property{
@@ -163,20 +163,20 @@ func TestWritesTheSameTextForTheSameModel(t *testing.T) {
 
 func TestWritesTheSameTextWhenResourcesAndSchemasArriveInAnotherOrder(t *testing.T) {
 	contract := fullContract()
-	for index := range contract.Provides {
-		slices.Reverse(contract.Provides[index].Responses)
+	for index := range contract.Provides.Rest {
+		slices.Reverse(contract.Provides.Rest[index].Responses)
 	}
-	slices.Reverse(contract.Provides)
-	slices.Reverse(contract.Consumes)
+	slices.Reverse(contract.Provides.Rest)
+	slices.Reverse(contract.Consumes.Rest)
 	slices.Reverse(contract.Schemas)
 
 	equalYaml(t, writer.ContractToYaml(contract), fullYaml)
 }
 
 func TestOmitsEmptySectionsAndTheRequestKeyWhenNoneWasDeclared(t *testing.T) {
-	contract := model.Contract{Consumes: []model.Resource{
+	contract := model.Contract{Consumes: model.Protocols{Rest: []model.Resource{
 		{Provider: "payments_api", Method: "GET", Path: "/charges/*", Responses: []model.Response{{Status: 200, Body: body("")}}, Location: at},
-	}}
+	}}}
 
 	equalYaml(t, writer.ContractToYaml(contract), header+`consumes:
   payments_api:
@@ -194,7 +194,7 @@ func TestWritesAnEmptyContractAsAnEmptyMap(t *testing.T) {
 
 func TestWritesEmptyCollectionsInFlowStyle(t *testing.T) {
 	contract := model.Contract{
-		Provides: []model.Resource{{Method: "GET", Path: "/pets", Location: at}},
+		Provides: model.Protocols{Rest: []model.Resource{{Method: "GET", Path: "/pets", Location: at}}},
 		Schemas: []model.NamedSchema{
 			{Name: "Empty", Node: model.Node{Shape: model.Object{}}, Location: at},
 			{Name: "Nothing", Node: model.Node{Shape: model.Enum{}}, Location: at},
@@ -252,7 +252,7 @@ func TestBreaksAnEnumMemberWithALineBreakOverLinesWhenItIsLong(t *testing.T) {
 
 func TestWritesAnEmptyKeyAndAStatusZeroAsExplicitKeys(t *testing.T) {
 	contract := model.Contract{
-		Provides: []model.Resource{{Method: "GET", Path: "/pets", Responses: []model.Response{{Status: 0, Body: body("")}}, Location: at}},
+		Provides: model.Protocols{Rest: []model.Resource{{Method: "GET", Path: "/pets", Responses: []model.Response{{Status: 0, Body: body("")}}, Location: at}}},
 		Schemas: []model.NamedSchema{
 			{Name: "Pet", Node: model.Node{Shape: model.Object{Properties: []model.Property{{Name: "", Node: primitive("string"), Location: at}}}}, Location: at},
 		},

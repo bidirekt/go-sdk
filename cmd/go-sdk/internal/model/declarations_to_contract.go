@@ -8,11 +8,17 @@ import (
 
 func DeclarationsToContract(declarations Contract) (Contract, []Diagnostic) {
 	schemas, errors := declarationsToSchemas(declarations.Schemas)
-	provides, providedErrors := providedToMerged(declarations.Provides)
-	consumes, consumedErrors := consumedToMerged(declarations.Consumes)
+	provides, providedErrors := protocolsToMerged(declarations.Provides, providedToMerged)
+	consumes, consumedErrors := protocolsToMerged(declarations.Consumes, consumedToMerged)
 	contract := Contract{Provides: provides, Consumes: consumes, Schemas: schemas}
 	errors = slices.Concat(errors, providedErrors, consumedErrors, contractToMissingReferences(contract, declarations.Schemas))
 	return contract, errors
+}
+
+func protocolsToMerged(protocols Protocols, restToMerged func([]Resource) ([]Resource, []Diagnostic)) (Protocols, []Diagnostic) {
+	graphql, graphqlErrors := graphqlToMerged(protocols.Graphql)
+	rest, restErrors := restToMerged(protocols.Rest)
+	return Protocols{Graphql: graphql, Rest: rest}, slices.Concat(graphqlErrors, restErrors)
 }
 
 type Reference struct {
@@ -25,21 +31,9 @@ func contractToMissingReferences(contract Contract, declarations []NamedSchema) 
 	for _, declaration := range declarations {
 		declared[declaration.Name] = true
 	}
-	var references []Reference
-	for _, resource := range append(slices.Clone(contract.Provides), contract.Consumes...) {
-		bodies := []Body{}
-		if resource.Request != nil {
-			bodies = append(bodies, *resource.Request)
-		}
-		for _, response := range resource.Responses {
-			bodies = append(bodies, response.Body)
-		}
-		for _, body := range bodies {
-			if body.Schema != "" {
-				references = append(references, Reference(body))
-			}
-		}
-	}
+	references := slices.Concat(
+		resourcesToReferences(contract.Provides.Rest), resourcesToReferences(contract.Consumes.Rest), graphqlToReferences(contract.Consumes.Graphql),
+	)
 	for _, schema := range contract.Schemas {
 		references = append(references, NodeToReferences(schema.Node, schema.Location)...)
 	}
@@ -56,27 +50,27 @@ func contractToMissingReferences(contract Contract, declarations []NamedSchema) 
 }
 
 func NodeToReferences(node Node, location SourceLocation) []Reference {
+	var references []Reference
+	if node.Arguments != "" {
+		references = append(references, Reference{Schema: node.Arguments, Location: location})
+	}
 	switch shape := node.Shape.(type) {
 	case Ref:
-		return []Reference{{Schema: shape.Schema, Location: location}}
+		references = append(references, Reference{Schema: shape.Schema, Location: location})
 	case Object:
-		var references []Reference
 		for _, property := range shape.Properties {
 			references = append(references, NodeToReferences(property.Node, property.Location)...)
 		}
-		return references
 	case Array:
-		return NodeToReferences(shape.Items, location)
+		references = append(references, NodeToReferences(shape.Items, location)...)
 	case Map:
-		return NodeToReferences(shape.Values, location)
+		references = append(references, NodeToReferences(shape.Values, location)...)
 	case Union:
-		var references []Reference
 		for _, member := range shape.Members {
 			references = append(references, NodeToReferences(member.Node, location)...)
 		}
-		return references
 	}
-	return nil
+	return references
 }
 
 func declarationsToSchemas(declarations []NamedSchema) ([]NamedSchema, []Diagnostic) {

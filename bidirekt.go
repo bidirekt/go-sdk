@@ -14,7 +14,19 @@ type SchemaOption interface {
 	schemaOption()
 }
 
+type GraphqlOperation struct{}
+
+type GraphqlOption interface {
+	graphqlOption()
+}
+
+type ReturnsOption interface {
+	returnsOption()
+}
+
 type Name struct{}
+
+type GraphDeclaration struct{}
 
 type SchemaDeclaration struct{}
 
@@ -22,7 +34,13 @@ type EnumDeclaration struct{}
 
 type bodyDeclaration struct{}
 
+type schemaUse struct{}
+
 func (bodyDeclaration) resourceOption() {}
+
+func (schemaUse) graphqlOption() {}
+
+func (Name) returnsOption() {}
 
 func (Name) bodyOption() {}
 
@@ -44,6 +62,30 @@ func Provides(method, path string, options ...ResourceOption) Resource {
 // Deprecated: use RestConsumes.
 func Consumes(provider, method, path string, options ...ResourceOption) Resource {
 	return RestConsumes(provider, method, path, options...)
+}
+
+func GraphqlConsumes(provider string, operation GraphqlOperation, options ...GraphqlOption) Resource {
+	return Resource{}
+}
+
+func Query(field string) GraphqlOperation {
+	return GraphqlOperation{}
+}
+
+func Mutation(field string) GraphqlOperation {
+	return GraphqlOperation{}
+}
+
+func Arguments(arguments any) GraphqlOption {
+	return schemaUse{}
+}
+
+func Returns(returned any, options ...ReturnsOption) GraphqlOption {
+	return schemaUse{}
+}
+
+func Graph(name string) GraphDeclaration {
+	return GraphDeclaration{}
 }
 
 func Request(body any, options ...BodyOption) ResourceOption {
