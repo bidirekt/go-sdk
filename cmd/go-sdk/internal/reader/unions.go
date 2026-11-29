@@ -1,11 +1,27 @@
 package reader
 
 import (
+	"go/ast"
 	"go/token"
 	"go/types"
+	"slices"
 
 	"github.com/bidirekt/go-sdk/cmd/go-sdk/internal/model"
+	"golang.org/x/tools/go/packages"
 )
+
+type unionDeclaration struct {
+	typeName  *types.TypeName
+	members   []unionMember
+	call      *ast.CallExpr
+	pkg       *types.Package
+	inProject bool
+}
+
+type unionMember struct {
+	written  types.Type
+	position token.Pos
+}
 
 type unionField struct {
 	written  types.Type
@@ -65,4 +81,90 @@ func (this *reading) readUnionMembers(contractTypeNames []*types.TypeName) {
 			}
 		}
 	}
+}
+
+func (this *reading) readUnion(pkg *packages.Package, declaration sdkCall) {
+	if declaration.call.Ellipsis.IsValid() {
+		this.addError(declaration.call, "members of bidirekt.Union must be written in place, one by one: write them without ...")
+		return
+	}
+	written := types.Unalias(callToTypeArgument(pkg.TypesInfo, declaration.call))
+	named, isNamed := written.(*types.Named)
+	methods, isInterface := written.Underlying().(*types.Interface)
+	_, isStruct := written.Underlying().(*types.Struct)
+	if !isNamed || (!isInterface && !isStruct) || named.TypeArgs().Len() > 0 {
+		this.addError(declaration.call, "bidirekt.Union is on %q, which is not an interface nor a struct: declare the union as an interface its members implement, or as a struct with the fields they share marked with bidirekt:\"field\"", typeToText(written, pkg.Types))
+		return
+	}
+	if len(declaration.call.Args) == 0 {
+		this.addError(declaration.call, "bidirekt.Union of %q has no members: write a value of each member as its arguments, as bidirekt.Union[%s](Pet{}, Owner{})", named.Obj().Name(), named.Obj().Name())
+		return
+	}
+	union := &unionDeclaration{typeName: named.Obj(), call: declaration.call, pkg: pkg.Types, inProject: this.loaded.inProject[pkg.PkgPath]}
+	readable := true
+	for _, arg := range declaration.call.Args {
+		typed := pkg.TypesInfo.Types[arg]
+		member := types.Unalias(deref(typed.Type))
+		switch {
+		case typed.IsNil():
+			this.addError(arg, "nil is not a member of bidirekt.Union: write a value of the struct of the member, as Pet{}")
+			readable = false
+		case !isNamedStruct(member):
+			this.addError(arg, "bidirekt.Union of %q lists %q, which is not a named struct: list structs with fields marked with bidirekt:\"field\"", named.Obj().Name(), typeToText(member, pkg.Types))
+			readable = false
+		case slices.ContainsFunc(union.members, func(earlier unionMember) bool { return types.Identical(earlier.written, member) }):
+			this.addError(arg, "bidirekt.Union of %q lists %q more than once: keep one", named.Obj().Name(), typeToText(member, pkg.Types))
+			readable = false
+		case isInterface && !types.Implements(member, methods) && !types.Implements(types.NewPointer(member), methods):
+			this.addError(arg, "bidirekt.Union of %q lists %q, which does not implement it: add the methods of %q to %q or to its pointer", named.Obj().Name(), typeToText(member, pkg.Types), named.Obj().Name(), typeToText(member, pkg.Types))
+			readable = false
+		}
+		union.members = append(union.members, unionMember{written: member, position: arg.Pos()})
+	}
+	if this.declaresType(named.Obj(), declaration) && readable {
+		this.unionDeclarations[named.Obj()] = union
+		this.unionsInOrder = append(this.unionsInOrder, union)
+	}
+}
+
+// A union of the project is written even when nothing references it, as a struct is.
+func (this *reading) readProjectUnions() {
+	for _, union := range this.unionsInOrder {
+		if union.inProject {
+			this.unionToSchema(union)
+		}
+	}
+}
+
+// Each member is a ref to the schema of its struct, keyed by that schema's name; a struct union keeps its
+// marked fields as the properties every member has.
+func (this *reading) unionToSchema(union *unionDeclaration) *structSchema {
+	if schema, found := this.schemas[union.typeName]; found {
+		return schema
+	}
+	schema := &structSchema{
+		schema:   model.NamedSchema{Name: this.schemaName(union.typeName), Location: this.location(union.call)},
+		declared: union.inProject,
+	}
+	this.schemas[union.typeName] = schema
+	outer := this.inProgress
+	this.inProgress = map[string]bool{}
+	defer func() { this.inProgress = outer }()
+	shape := model.Union{}
+	if fields, isStruct := union.typeName.Type().Underlying().(*types.Struct); isStruct {
+		shape.Properties = this.structToObject(fields, schema.schema.Name).Shape.(model.Object).Properties
+	}
+	for _, member := range union.members {
+		if node, readable := this.typeToNode(member.written, typePlace{position: member.position, pkg: union.pkg}); readable {
+			shape.Members = append(shape.Members, model.UnionMember{Key: node.Shape.(model.Ref).Schema, Node: node})
+		}
+	}
+	schema.schema.Node = model.Node{Shape: shape}
+	return schema
+}
+
+func isNamedStruct(written types.Type) bool {
+	_, isNamed := written.(*types.Named)
+	_, isStruct := written.Underlying().(*types.Struct)
+	return isNamed && isStruct
 }

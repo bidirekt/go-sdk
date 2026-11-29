@@ -88,6 +88,14 @@ func (this *reading) typeToNode(original types.Type, place typePlace) (model.Nod
 			this.schemas[named.Obj()].referenced = true
 			return model.Node{Shape: model.Ref{Schema: enum}}, true
 		}
+		if scalar, found := this.scalarNames[named.Obj()]; found {
+			return model.Node{Shape: model.Scalar{Name: scalar}}, true
+		}
+		if union, found := this.unionDeclarations[named.Obj()]; found {
+			schema := this.unionToSchema(union)
+			schema.referenced = true
+			return model.Node{Shape: model.Ref{Schema: schema.schema.Name}}, true
+		}
 	}
 	if hasMarshaler(written) {
 		return this.untranslatable(original, place)

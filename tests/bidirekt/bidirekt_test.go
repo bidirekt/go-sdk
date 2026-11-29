@@ -93,6 +93,12 @@ var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Mutation("adoptPet"),
 
 var _ = bidirekt.Graph("petstore_graph")
 
+type BornAt string
+
+var _ = bidirekt.Scalar[BornAt]("DateTime")
+
+var _ = bidirekt.Union[Adopter](Owner{}, Shelter{})
+
 func TestDeclarationsCompileAsPackageVariables(t *testing.T) {
 	resource := bidirekt.RestProvides("DELETE", "/pets/*", bidirekt.Response(http.StatusNoContent, nil))
 	schema := bidirekt.Schema(Owner{}, bidirekt.Named("PetOwner"))
@@ -106,9 +112,13 @@ func TestDeclarationsCompileAsPackageVariables(t *testing.T) {
 func TestGraphqlDeclarationsCompileAsPackageVariables(t *testing.T) {
 	consumed := bidirekt.GraphqlConsumes("petstore_graph", bidirekt.Query("pets"), bidirekt.Returns([]Pet{}))
 	graph := bidirekt.Graph("petstore_graph")
+	scalar := bidirekt.Scalar[BornAt]("DateTime")
+	union := bidirekt.Union[Adopter](Owner{}, Shelter{})
 
 	equal(t, "GraphqlConsumes does nothing at runtime", consumed, bidirekt.Resource{})
 	equal(t, "Graph does nothing at runtime", graph, bidirekt.GraphDeclaration{})
+	equal(t, "Scalar does nothing at runtime", scalar, bidirekt.ScalarDeclaration{})
+	equal(t, "Union does nothing at runtime", union, bidirekt.UnionDeclaration{})
 }
 
 func TestDeprecatedNamesReturnTheSameResource(t *testing.T) {

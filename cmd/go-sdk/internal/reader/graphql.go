@@ -130,9 +130,12 @@ func (this *reading) readReturns(pkg *packages.Package, returns sdkCall) (model.
 // name is the name the returns takes when it is not a struct or an enum alone.
 func (this *reading) typeToReturnsNode(original types.Type, place typePlace) (model.Node, string, bool) {
 	written := types.Unalias(original)
+	if this.isDeclaredLeaf(written) {
+		return this.typeToReturnedLeafNode(original, place)
+	}
 	_, isPointer := written.Underlying().(*types.Pointer)
 	if !isPointer && hasMarshaler(written) {
-		this.addErrorAt(place.position, "cannot translate %q as returns: encoding/json writes it with its %s, so return a struct with it in a field marked with bidirekt:\"field scalar=<name>\"", typeToText(written, place.pkg), typeToMarshaler(written))
+		this.addErrorAt(place.position, "cannot translate %q as returns: encoding/json writes it with its %s, so declare it as a GraphQL scalar with bidirekt.Scalar[%s](\"<name>\")", typeToText(written, place.pkg), typeToMarshaler(written), typeToText(written, place.pkg))
 		return model.Node{}, "", false
 	}
 	var unwrapped types.Type
@@ -170,17 +173,30 @@ func (this *reading) typeToReturnedLeafNode(original types.Type, place typePlace
 	if !readable {
 		return model.Node{}, "", false
 	}
-	if primitive, isPrimitive := node.Shape.(model.Primitive); isPrimitive {
-		return node, strings.ToUpper(primitive.Type[:1]) + primitive.Type[1:], true
+	switch shape := node.Shape.(type) {
+	case model.Primitive:
+		return node, strings.ToUpper(shape.Type[:1]) + shape.Type[1:], true
+	case model.Scalar:
+		return node, shape.Name, true
 	}
 	return node, node.Shape.(model.Ref).Schema, true
 }
 
-func (this *reading) isReturnedLeaf(written types.Type, place typePlace) bool {
+func (this *reading) isDeclaredLeaf(written types.Type) bool {
 	named, isNamed := written.(*types.Named)
-	if isNamed && this.enumNames[named.Obj()] != "" {
+	if !isNamed {
+		return false
+	}
+	_, isScalar := this.scalarNames[named.Obj()]
+	_, isUnion := this.unionDeclarations[named.Obj()]
+	return isScalar || isUnion || this.enumNames[named.Obj()] != ""
+}
+
+func (this *reading) isReturnedLeaf(written types.Type, place typePlace) bool {
+	if this.isDeclaredLeaf(written) {
 		return true
 	}
+	_, isNamed := written.(*types.Named)
 	_, isStruct := written.Underlying().(*types.Struct)
 	_, isBasic := written.Underlying().(*types.Basic)
 	switch {
@@ -189,7 +205,7 @@ func (this *reading) isReturnedLeaf(written types.Type, place typePlace) bool {
 	case isStruct || isBasic:
 		return true
 	default:
-		this.addErrorAt(place.position, "cannot translate %q as returns: return a struct, a type declared with bidirekt.Enum, a string, a number or a boolean, in a slice or behind a pointer", typeToText(written, place.pkg))
+		this.addErrorAt(place.position, "cannot translate %q as returns: return a struct, a type declared with bidirekt.Enum, bidirekt.Scalar or bidirekt.Union, a string, a number or a boolean, in a slice or behind a pointer", typeToText(written, place.pkg))
 	}
 	return false
 }
