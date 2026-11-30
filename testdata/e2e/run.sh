@@ -1,13 +1,15 @@
 #!/bin/sh
-# Publishes the expected.yaml of every success fixture, with the *.graphqls beside it, to a throwaway broker, one
-# participant per fixture. Proves the broker accepts what generate writes, then checks two GraphQL consumers against a
-# subgraph's SDL, one that can be deployed and one that cannot. COMPOSE_PROJECT_NAME picks the compose project (default
-# go-sdk-e2e).
+# Generates every success fixture into its contracts/ and publishes it from there, with the *.graphqls beside it, to a
+# throwaway broker, one participant per fixture. Proves the broker accepts what generate writes, then checks GraphQL
+# consumers against a subgraph's SDL, ones that can be deployed and ones that cannot. COMPOSE_PROJECT_NAME picks the
+# compose project (default go-sdk-e2e).
 set -eu
 
 dir=$(cd "$(dirname "$0")" && pwd)
 fixtures=$(cd "$dir/../../cmd/go-sdk/testdata/fixtures" && pwd)
 project=${COMPOSE_PROJECT_NAME:-go-sdk-e2e}
+E2E_WORKSPACE=$(mktemp -d)
+export E2E_WORKSPACE
 
 compose() {
   docker compose -p "$project" -f "$dir/compose.yaml" "$@"
@@ -21,10 +23,21 @@ cleanup() {
     compose logs broker >&2
   fi
   compose down -v --remove-orphans
+  rm -rf "$E2E_WORKSPACE"
 }
 trap 'failed=$?; cleanup' EXIT
 # dash and busybox ash skip the EXIT trap when a signal kills the shell, PIPE included when the output pipe closes.
 trap 'exit 1' HUP INT PIPE TERM
+
+# The copies point the replace of github.com/bidirekt/go-sdk at the checkout, as each go.mod did from its place in it.
+cp -R "$fixtures"/. "$E2E_WORKSPACE"
+find "$E2E_WORKSPACE" -name go.mod | while read -r module; do
+  original=$fixtures${module#"$E2E_WORKSPACE"}
+  sed -i.orig "s#\(github.com/bidirekt/go-sdk[^=]*=>[[:space:]]*\)\(\.[^[:space:]]*\)#\1$(dirname "$original")/\2#" "$module"
+  rm "$module.orig"
+done
+generate=$E2E_WORKSPACE/go-sdk
+(cd "$dir/../../cmd/go-sdk" && GOWORK=off go build -o "$generate" .)
 
 compose up -d --wait
 
@@ -36,14 +49,24 @@ cli() {
   compose run --rm -T cli "$@" 2>&1 </dev/null
 }
 
-# The fixture folder's contract files, relative to the cli service's working directory.
-contract_files() {
-  printf '%s/expected.yaml\n' "$1"
-  for schema in "$fixtures/$1"/*.graphqls; do
-    if [ -e "$schema" ]; then
-      printf '%s/%s\n' "$1" "$(basename "$schema")"
-    fi
-  done
+# Generates the contract of the fixture $1 with its args.txt, then publishes from the project folder with the rest of
+# the arguments: contracts/ alone with no file argument, or beside the subgraph's SDL.
+publish() {
+  fixture=$1
+  shift
+  args=$(cat "$E2E_WORKSPACE/$fixture/args.txt" 2>/dev/null || true)
+  # shellcheck disable=SC2086 # args.txt holds flags separated by whitespace
+  (cd "$E2E_WORKSPACE/$fixture" && GOWORK=off "$generate" generate $args 2>&1) || return
+  folder=$fixture
+  case $args in
+    *--project*) folder=$fixture/$(printf '%s\n' "$args" | sed 's/.*--project[= ]\([^ ]*\).*/\1/') ;;
+  esac
+  schemas=$(cd "$E2E_WORKSPACE/$folder" && ls -- *.graphqls 2>/dev/null) || true
+  if [ -n "$schemas" ]; then
+    # shellcheck disable=SC2086 # one SDL file per line, and no fixture path has a space
+    set -- contracts/ $schemas "$@"
+  fi
+  compose run --rm -T -w "/fixtures/$folder" cli publish "$@" 2>&1 </dev/null
 }
 
 published=0
@@ -52,9 +75,8 @@ for expected in "$fixtures"/*/expected.yaml; do
   fixture=$(basename "$(dirname "$expected")")
   participant=e2e_$(printf '%s' "$fixture" | tr - _)
 
-  # shellcheck disable=SC2046 # one contract file per line, and no fixture path has a space
   if output=$(cli create-participant "$participant") &&
-    output=$(cli publish $(contract_files "$fixture") --participant "$participant" --version 1); then
+    output=$(publish "$fixture" --participant "$participant" --version 1); then
     published=$((published + 1))
     echo "ok $fixture"
   else
@@ -68,10 +90,9 @@ echo "$published published, $rejected rejected"
 [ "$rejected" = 0 ]
 
 provider=graphql-graph-only
-# shellcheck disable=SC2046 # one contract file per line, and no fixture path has a space
 if ! output=$(cli create-environment production) ||
   ! output=$(cli create-participant petstore_api) ||
-  ! output=$(cli publish $(contract_files "$provider") --participant petstore_api --version 1) ||
+  ! output=$(publish "$provider" --participant petstore_api --version 1) ||
   ! output=$(cli record-deployment petstore_api --version 1 --environment production); then
   echo "FAIL deploy $provider as petstore_api"
   printf '%s\n' "$output" | sed 's/^/  /'
@@ -110,6 +131,47 @@ case $output in
     ;;
   *)
     echo "FAIL $consumer against $provider: expected the break"
+    printf '%s\n' "$expected_break" | sed 's/^/  /'
+    echo "got"
+    printf '%s\n' "$output" | sed 's/^/  /'
+    exit 1
+    ;;
+esac
+
+typename_consumer=graphql-consumer-typename
+typename_participant=e2e_$(printf '%s' "$typename_consumer" | tr - _)
+if ! output=$(cli can-i-deploy "$typename_participant" --version 1 --environment production); then
+  echo "FAIL $typename_consumer cannot be deployed against $provider"
+  printf '%s\n' "$output" | sed 's/^/  /'
+  exit 1
+fi
+echo "ok $typename_consumer can be deployed against $provider"
+
+renamed=graphql-graph-renamed-type
+if ! output=$(publish "$renamed" --participant petstore_api --version 2) ||
+  ! output=$(cli record-deployment petstore_api --version 2 --environment production); then
+  echo "FAIL deploy $renamed as petstore_api"
+  printf '%s\n' "$output" | sed 's/^/  /'
+  exit 1
+fi
+
+if output=$(cli can-i-deploy "$typename_participant" --version 1 --environment production); then
+  echo "FAIL $typename_consumer can be deployed against $renamed"
+  printf '%s\n' "$output" | sed 's/^/  /'
+  exit 1
+fi
+
+expected_break="petstore_api (2, deployed):
+  Pet.__typename — $typename_participant reads \"Pet\", but petstore_api doesn't provide it
+    → $typename_participant: stop reading \"Pet\"
+    → petstore_api: provide \"Pet\" there
+      · query pet returns at \"\$.__typename\" (petstore_api: Animal.__typename)"
+case $output in
+  *"$expected_break"*)
+    echo "ok $typename_consumer cannot be deployed against $renamed"
+    ;;
+  *)
+    echo "FAIL $typename_consumer against $renamed: expected the break"
     printf '%s\n' "$expected_break" | sed 's/^/  /'
     echo "got"
     printf '%s\n' "$output" | sed 's/^/  /'

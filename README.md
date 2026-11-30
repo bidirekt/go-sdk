@@ -413,13 +413,13 @@ go tool go-sdk generate --project cmd/worker
 - `--out <file>` writes to another file, relative to the current folder. `contracts/` is created when it doesn't exist.
 - `--check` writes nothing and exits with 1 when the file on disk differs from what `generate` would write (`\r\n` counts as `\n`): `"contracts/generated.yaml" is out of date: run generate without --check`, or when it doesn't exist: `"contracts/generated.yaml" does not exist: run generate without --check`. Use it in CI.
 
-`contracts/generated.yaml` is the service's only contract file. Commit it with the code, regenerate it whenever a declaration or a marked type changes, and never edit it by hand: the next `generate` writes over it. From there the flow is the same as with a hand-written contract:
+`contracts/generated.yaml` is the service's only contract file. Commit it with the code, regenerate it whenever a declaration or a marked type changes, and never edit it by hand: the next `generate` writes over it. From there the flow is the same as with a hand-written contract; `validate` and `publish` read the `contracts/` folder:
 
 ```sh
 go tool go-sdk generate
-bidirekt validate contracts/generated.yaml
-bidirekt validate contracts/generated.yaml --participant petstore_go --environment production
-bidirekt publish contracts/generated.yaml --participant petstore_go --version 1.4.0
+bidirekt validate
+bidirekt validate --participant petstore_go --environment production
+bidirekt publish --participant petstore_go --version 1.4.0
 bidirekt can-i-deploy petstore_go --version 1.4.0 --environment production
 # deploy
 bidirekt record-deployment petstore_go --version 1.4.0 --environment production

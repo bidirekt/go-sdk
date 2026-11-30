@@ -45,4 +45,4 @@ services:
       BIDIREKT_BROKER_URL: http://localhost:8080
       BIDIREKT_API_KEY:
     volumes:
-      - ../../cmd/go-sdk/testdata/fixtures:/fixtures:ro
+      - ${E2E_WORKSPACE:-../../cmd/go-sdk/testdata/fixtures}:/fixtures:ro
