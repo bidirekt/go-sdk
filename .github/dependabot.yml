@@ -14,3 +14,16 @@ updates:
     groups:
       actions-minor-patch:
         update-types: ['minor', 'patch']
+  - package-ecosystem: docker-compose
+    directories: ['/testdata/e2e', '/testdata/scenarios']
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # Each go-<version> service of the scenarios runs one Go version: only its patches move it.
+    ignore:
+      - dependency-name: golang
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    groups:
+      compose-minor-patch:
+        update-types: ['minor', 'patch']
