@@ -136,8 +136,17 @@ func (this *reading) readScalar(pkg *packages.Package, declaration sdkCall) {
 		this.addError(declaration.call, "cannot read %q as the name of bidirekt.Scalar: write the name of the GraphQL scalar, as bidirekt.Scalar[%s](\"DateTime\")", name, typeToText(written, pkg.Types))
 		return
 	}
-	if this.declaresType(named.Obj(), declaration) {
-		this.scalarNames[named.Obj()] = name
+	typeName := named.Obj()
+	if earlier, declared := this.scalarNames[typeName]; declared {
+		if earlier != name {
+			message := fmt.Sprintf("bidirekt.Scalar gives %q two names, %q and %q, but a contract field carries one scalar name: keep one", typeName.Name(), earlier, name)
+			this.addError(this.typeDeclarations[typeName].call, "%s", message)
+			this.addError(declaration.call, "%s", message)
+		}
+		return
+	}
+	if this.declaresType(typeName, declaration) {
+		this.scalarNames[typeName] = name
 	}
 }
 

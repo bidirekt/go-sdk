@@ -205,8 +205,12 @@ func (this *reading) isDeclaredLeaf(written types.Type) bool {
 		return false
 	}
 	_, isScalar := this.scalarNames[named.Obj()]
-	_, isUnion := this.unionDeclarations[named.Obj()]
-	return isScalar || isUnion || this.enumNames[named.Obj()] != ""
+	return isScalar || this.isDeclaredUnion(named) || this.enumNames[named.Obj()] != ""
+}
+
+func (this *reading) isDeclaredUnion(written types.Type) bool {
+	named, isNamed := written.(*types.Named)
+	return isNamed && this.unionDeclarations[named.Obj()] != nil
 }
 
 func (this *reading) isReturnedLeaf(written types.Type, place typePlace) bool {

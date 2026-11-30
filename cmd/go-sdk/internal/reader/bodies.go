@@ -50,6 +50,9 @@ func (this *reading) readBody(pkg *packages.Package, option sdkCall, expr ast.Ex
 func (this *reading) typeToBodySchema(original types.Type, place bodyPlace) (string, bool) {
 	pointed := deref(original)
 	written := types.Unalias(pointed)
+	if this.isDeclaredUnion(written) {
+		return this.namedToBodySchema(written, place)
+	}
 	if named, isNamed := written.(*types.Named); isNamed && !hasMarshaler(written) {
 		switch named.Underlying().(type) {
 		case *types.Struct:
@@ -71,7 +74,7 @@ func (this *reading) typeToBodySchema(original types.Type, place bodyPlace) (str
 	case *types.Array:
 		return this.listToBodySchema(shape.Elem(), place)
 	case *types.Map:
-		if _, isInterface := shape.Elem().Underlying().(*types.Interface); !isInterface {
+		if _, isInterface := shape.Elem().Underlying().(*types.Interface); !isInterface || this.isDeclaredUnion(types.Unalias(shape.Elem())) {
 			return this.derivedToBodySchema(written, "a map", place)
 		}
 	case *types.Struct:
