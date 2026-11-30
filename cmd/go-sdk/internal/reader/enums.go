@@ -1,6 +1,7 @@
 package reader
 
 import (
+	"fmt"
 	"go/ast"
 	"go/types"
 	"slices"
@@ -49,7 +50,14 @@ func (this *reading) readSchemaDeclaration(pkg *packages.Package, declaration sd
 func (this *reading) readSchemaDeclarationTypes() {
 	for _, declaration := range this.schemaDeclarations {
 		typed := declaration.typeName.Type().(*types.Named)
-		if _, isEnum := this.enumNames[declaration.typeName]; isEnum {
+		_, isEnum := this.enumNames[declaration.typeName]
+		_, isUnion := this.unionDeclarations[declaration.typeName]
+		_, isScalar := this.scalarNames[declaration.typeName]
+		if isScalar {
+			this.addError(declaration.call, "bidirekt.Schema is on %q, which is declared with bidirekt.Scalar: the scalar has the name bidirekt.Scalar gives it, so remove bidirekt.Schema", declaration.typeName.Name())
+			continue
+		}
+		if isEnum || isUnion {
 			continue
 		}
 		switch shape := typed.Underlying().(type) {
@@ -103,14 +111,7 @@ func (this *reading) readEnum(pkg *packages.Package, declaration sdkCall) {
 		}
 		members = append(members, member)
 	}
-	if earlier, declared := this.enumDeclarations[typeName]; declared {
-		message := "bidirekt.Enum is declared more than once for %q: keep one"
-		this.addError(earlier, message, typeName.Name())
-		this.addError(declaration.call, message, typeName.Name())
-		return
-	}
-	this.enumDeclarations[typeName] = declaration.call
-	if !readable {
+	if !this.declaresType(typeName, declaration) || !readable {
 		return
 	}
 	name := this.schemaName(typeName)
@@ -119,4 +120,59 @@ func (this *reading) readEnum(pkg *packages.Package, declaration sdkCall) {
 		schema:   model.NamedSchema{Name: name, Node: model.Node{Shape: model.Enum{Members: members}}, Location: this.location(declaration.call)},
 		declared: this.loaded.inProject[pkg.PkgPath],
 	}
+}
+
+func (this *reading) readScalar(pkg *packages.Package, declaration sdkCall) {
+	written := types.Unalias(callToTypeArgument(pkg.TypesInfo, declaration.call))
+	name, readable := this.exprToString(pkg, declaration.call.Args[0])
+	named, isNamed := written.(*types.Named)
+	switch {
+	case !readable:
+		return
+	case !isNamed:
+		this.addError(declaration.call, "bidirekt.Scalar is on %q, which is not a named type: declare one, as type DateTime string, and write bidirekt.Scalar[DateTime](%q)", typeToText(written, pkg.Types), name)
+		return
+	case !schemaNamePattern.MatchString(name):
+		this.addError(declaration.call, "cannot read %q as the name of bidirekt.Scalar: write the name of the GraphQL scalar, as bidirekt.Scalar[%s](\"DateTime\")", name, typeToText(written, pkg.Types))
+		return
+	}
+	typeName := named.Obj()
+	if earlier, declared := this.scalarNames[typeName]; declared {
+		if earlier != name {
+			message := fmt.Sprintf("bidirekt.Scalar gives %q two names, %q and %q, but a contract field carries one scalar name: keep one", typeName.Name(), earlier, name)
+			this.addError(this.typeDeclarations[typeName].call, "%s", message)
+			this.addError(declaration.call, "%s", message)
+		}
+		return
+	}
+	if this.declaresType(typeName, declaration) {
+		this.scalarNames[typeName] = name
+	}
+}
+
+// A type takes one of bidirekt.Enum, bidirekt.Scalar and bidirekt.Union, once.
+func (this *reading) declaresType(typeName *types.TypeName, declaration sdkCall) bool {
+	earlier, declared := this.typeDeclarations[typeName]
+	if !declared {
+		this.typeDeclarations[typeName] = declaration
+		return true
+	}
+	message := fmt.Sprintf("%q is declared with bidirekt.%s and bidirekt.%s: keep one", typeName.Name(), earlier.function, declaration.function)
+	if earlier.function == declaration.function {
+		message = fmt.Sprintf("bidirekt.%s is declared more than once for %q: keep one", declaration.function, typeName.Name())
+	}
+	this.addError(earlier.call, "%s", message)
+	this.addError(declaration.call, "%s", message)
+	return false
+}
+
+func callToTypeArgument(info *types.Info, call *ast.CallExpr) types.Type {
+	function := ast.Unparen(call.Fun)
+	if index, isIndex := function.(*ast.IndexExpr); isIndex {
+		function = index.X
+	}
+	if selector, isSelector := function.(*ast.SelectorExpr); isSelector {
+		function = selector.Sel
+	}
+	return info.Instances[function.(*ast.Ident)].TypeArgs.At(0)
 }

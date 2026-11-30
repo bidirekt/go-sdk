@@ -66,6 +66,9 @@ func NodeToReferences(node Node, location SourceLocation) []Reference {
 	case Map:
 		references = append(references, NodeToReferences(shape.Values, location)...)
 	case Union:
+		for _, property := range shape.Properties {
+			references = append(references, NodeToReferences(property.Node, property.Location)...)
+		}
 		for _, member := range shape.Members {
 			references = append(references, NodeToReferences(member.Node, location)...)
 		}

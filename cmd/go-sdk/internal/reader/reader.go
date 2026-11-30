@@ -30,8 +30,12 @@ type reading struct {
 	schemaNames        map[*types.TypeName]string
 	schemaDeclarations []schemaDeclaration
 	enumNames          map[*types.TypeName]string
-	enumDeclarations   map[*types.TypeName]*ast.CallExpr
+	scalarNames        map[*types.TypeName]string
+	unionDeclarations  map[*types.TypeName]*unionDeclaration
+	unionsInOrder      []*unionDeclaration
+	typeDeclarations   map[*types.TypeName]sdkCall
 	unions             []unionField
+	restBodies         []restBody
 	schemas            map[*types.TypeName]*structSchema
 	derivedSchemas     []model.NamedSchema
 	embeddedNames      map[*types.TypeName]bool
@@ -47,17 +51,19 @@ func ProjectToResult(project Project) Result {
 		return Result{Errors: diagnostics}
 	}
 	reading := &reading{
-		project:          project,
-		loaded:           loaded,
-		schemaNames:      map[*types.TypeName]string{},
-		enumNames:        map[*types.TypeName]string{},
-		enumDeclarations: map[*types.TypeName]*ast.CallExpr{},
-		schemas:          map[*types.TypeName]*structSchema{},
-		embeddedNames:    map[*types.TypeName]bool{},
-		directFields:     map[*types.Struct][]*directField{},
-		jsonFields:       map[*types.Struct]structFields{},
-		fieldNodes:       map[*types.Var]model.Node{},
-		inProgress:       map[string]bool{},
+		project:           project,
+		loaded:            loaded,
+		schemaNames:       map[*types.TypeName]string{},
+		enumNames:         map[*types.TypeName]string{},
+		scalarNames:       map[*types.TypeName]string{},
+		unionDeclarations: map[*types.TypeName]*unionDeclaration{},
+		typeDeclarations:  map[*types.TypeName]sdkCall{},
+		schemas:           map[*types.TypeName]*structSchema{},
+		embeddedNames:     map[*types.TypeName]bool{},
+		directFields:      map[*types.Struct][]*directField{},
+		jsonFields:        map[*types.Struct]structFields{},
+		fieldNodes:        map[*types.Var]model.Node{},
+		inProgress:        map[string]bool{},
 	}
 	reading.read()
 	return reading.result
@@ -83,6 +89,8 @@ func (this *reading) read() {
 	}
 	this.readCalls(declaring, this.readSchemaDeclaration, "Schema")
 	this.readCalls(declaring, this.readEnum, "Enum")
+	this.readCalls(declaring, this.readScalar, "Scalar")
+	this.readCalls(declaring, this.readUnion, "Union")
 	var project []packageCalls
 	for _, each := range declaring {
 		if this.loaded.inProject[each.pkg.PkgPath] {
@@ -90,11 +98,14 @@ func (this *reading) read() {
 		}
 	}
 	this.readProjectStructs()
+	this.readProjectUnions()
 	this.readCalls(project, this.readResource, "RestProvides", "RestConsumes")
 	this.readCalls(project, this.readGraphqlConsumes, "GraphqlConsumes")
 	this.readCalls(project, this.readGraph, "Graph")
 	this.readSchemaDeclarationTypes()
 	this.readTagReferences()
+	this.readRestBodiesThroughTags()
+	this.readArgumentsTags()
 	contractTypeNames := this.schemasToContractTypeNames()
 	var schemaPackages []*packages.Package
 	for _, typeName := range contractTypeNames {

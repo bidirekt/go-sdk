@@ -90,7 +90,8 @@ type Enum struct {
 }
 
 type Union struct {
-	Members []UnionMember
+	Properties []Property
+	Members    []UnionMember
 }
 
 type Ref struct {

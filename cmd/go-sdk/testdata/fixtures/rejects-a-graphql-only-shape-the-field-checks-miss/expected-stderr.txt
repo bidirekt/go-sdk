@@ -1,0 +1,4 @@
+clients.go:30 the request body of POST /orders reaches schemas.Order.properties.__typename, the field a GraphQL type is named by, which only GraphQL accepts: a REST body cannot hold it, so rename the field there
+clients.go:30 the request body of POST /orders reaches schemas.Order.properties.paidAt, the GraphQL scalar "DateTime", which only GraphQL accepts: a REST body cannot hold it, so use another type there
+clients.go:30 the request body of POST /orders reaches schemas.Order.properties.reviews, the arguments of a GraphQL field, which only GraphQL accepts: a REST body cannot hold it, so remove arguments= there
+clients.go:32 the arguments= at schemas.Pet.properties.reviews, reached by the returns of query pet consumed from "petstore_api", name "Status", which is of type "enum": the arguments of a GraphQL field are an object that is never null, so name a struct with the arguments marked with bidirekt:"field"

@@ -1,0 +1,2 @@
+pet.go:12 bidirekt.Scalar gives "Time" two names, "DateTime" and "Timestamp", but a contract field carries one scalar name: keep one
+shared/time.go:11 bidirekt.Scalar gives "Time" two names, "DateTime" and "Timestamp", but a contract field carries one scalar name: keep one

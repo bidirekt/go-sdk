@@ -20,16 +20,9 @@ func (this *reading) fieldToNode(field *directField) model.Node {
 	}
 	written := field.variable.Type()
 	options := field.tag.options
-	var node model.Node
+	node, byTag := fieldToTagNode(field)
 	switch {
-	case len(field.tag.errors) > 0:
-	case options.declared != nil:
-		node = *options.declared
-		node.Nullable = isPointer(written)
-	case options.scalar != "":
-		node = typeToScalarNode(written, options.scalar)
-	case field.quoted:
-		node = model.Node{Shape: model.Primitive{Type: "string"}, Nullable: isPointer(written)}
+	case byTag:
 	case options.union != nil && !reachesInterface(written, map[types.Type]bool{}):
 		this.addErrorAt(field.variable.Pos(), "cannot place the union= in %q: write it on a field whose type, items or values are an interface", typeToText(written, field.variable.Pkg()))
 	default:
@@ -49,6 +42,26 @@ func (this *reading) fieldToNode(field *directField) model.Node {
 	node.Arguments = options.arguments
 	this.fieldNodes[field.variable] = node
 	return node
+}
+
+// The tag decides a marked field first: unreadable, type=, scalar= and ,string write it in place of its Go
+// type; byTag is false when the field is written from its Go type, with the members union= lists.
+func fieldToTagNode(field *directField) (model.Node, bool) {
+	written := field.variable.Type()
+	options := field.tag.options
+	switch {
+	case len(field.tag.errors) > 0:
+		return model.Node{}, true
+	case options.declared != nil:
+		node := *options.declared
+		node.Nullable = isPointer(written)
+		return node, true
+	case options.scalar != "":
+		return typeToScalarNode(written, options.scalar), true
+	case field.quoted:
+		return model.Node{Shape: model.Primitive{Type: "string"}, Nullable: isPointer(written)}, true
+	}
+	return model.Node{}, false
 }
 
 // A scalar replaces the type the list and the pointers hold.
@@ -87,6 +100,18 @@ func (this *reading) typeToNode(original types.Type, place typePlace) (model.Nod
 		if enum, found := this.enumNames[named.Obj()]; found {
 			this.schemas[named.Obj()].referenced = true
 			return model.Node{Shape: model.Ref{Schema: enum}}, true
+		}
+		if scalar, found := this.scalarNames[named.Obj()]; found {
+			return model.Node{Shape: model.Scalar{Name: scalar}}, true
+		}
+		if union, found := this.unionDeclarations[named.Obj()]; found {
+			if place.union != nil {
+				this.addErrorAt(place.position, "%q is declared with bidirekt.Union, which lists its members: remove union= from the field", typeToText(original, place.pkg))
+				return model.Node{}, false
+			}
+			schema := this.unionToSchema(union)
+			schema.referenced = true
+			return model.Node{Shape: model.Ref{Schema: schema.schema.Name}}, true
 		}
 	}
 	if hasMarshaler(written) {

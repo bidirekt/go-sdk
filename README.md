@@ -448,13 +448,15 @@ Each error goes to stderr as `file:line message`, with the file relative to the 
 | `bidirekt.Named(name)` | the name of a body's schema, or of a schema in `bidirekt.Schema` |
 | `bidirekt.Schema(value, bidirekt.Named(name))` | another name for the schema of a struct or an enum |
 | `bidirekt.Enum(values...)` | the enum of a named string type, with these values |
+| `bidirekt.Scalar[T](name)` | a named type as the GraphQL scalar `name` |
+| `bidirekt.Union[T](members...)` | an interface or struct as a GraphQL union of these structs |
 
 `bidirekt.Provides` and `bidirekt.Consumes`, the names before `RestProvides` and `RestConsumes`, are deprecated: they still compile and generate the same contract, and `generate` warns where it finds them.
 
 - The method, path, provider, status and names are constants: a literal, `http.MethodGet`, `http.StatusOK` or a `const` of your code. Anything else stops `generate`, which never runs the code.
 - The method is uppercase (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and the path is written as the contract writes it, with a `*` for each dynamic segment. `generate` never reads a framework's routes and writes the path as you declare it; `bidirekt validate` rejects a `{id}`. A status with a leading zero (`0200`, which Go reads as octal) stops `generate`.
 - The options are written in place, as arguments of `RestProvides` and `RestConsumes`: an option kept in a variable, passed with `opts...` or called anywhere else stops `generate`, and so do the arguments of any declaration given by a function that returns several values, as in `bidirekt.RestProvides(route())`.
-- `RestProvides` and `RestConsumes` count only in the project's packages. `Enum` and `Schema` count in any package the project imports from a local module (a `go.work` module or a `replace` to a folder), so a shared module can hold the schemas and enums of several services: each service's contract has only those it uses.
+- `RestProvides` and `RestConsumes` count only in the project's packages. `Enum`, `Scalar`, `Union` and `Schema` count in any package the project imports from a local module (a `go.work` module or a `replace` to a folder), so a shared module can hold the schemas and enums of several services: each service's contract has only those it uses.
 
 ### Bodies
 
@@ -469,6 +471,7 @@ A body is the static type of the expression, and a pointer counts by the type it
 | a named slice or map type, `type Pets []Pet` | `Pets` |
 | `map[string]pets.Pet{}` with `bidirekt.Named("PetsByName")` | `PetsByName`, a `map` |
 | an anonymous struct with `bidirekt.Named("Health")` | `Health`, an `object` |
+| an interface with `bidirekt.Union`, `SearchResult(nil)` | `SearchResult`, a `union` |
 | `nil` | `~` |
 
 Without `bidirekt.Request`, the resource has no `request` key; `bidirekt.Request(nil)` writes `request: ~`. An anonymous struct or a map body needs `bidirekt.Named`; a struct that is already a schema takes another name only with `bidirekt.Schema`. A primitive, `any` or `map[string]any` body stops `generate`: declare a struct. A status declared twice in one resource stops `generate`. The same list, or the same anonymous body with the same name, is written once however many resources use it.
@@ -510,10 +513,12 @@ A struct tag Go cannot read (`json:"name",bidirekt:"field"`, `json: "name" bidir
 | a schema struct | `ref` |
 | an anonymous struct | `type: object`, inline |
 | an interface with `union=` | `type: union` |
+| a named type with `bidirekt.Scalar` | `type: scalar` with its name |
+| a type with `bidirekt.Union` | `ref` to the union |
 
 A declared `type` is the whole type of the field, in the contract's words, even where Go has no translation: a primitive (`string`, `integer`, `float`, `number`, `boolean`), the name of a schema, `array` with `items=`, or `map` with `values=`; `items` and `values` take a primitive or a schema name. A short form like `type=[]Pet` stops `generate`, which shows the long one. `optional` and `nullable` still come from Go when not declared, and a declared one wins.
 
-These types stop `generate` at the field, which asks for a declared `type`: `time.Time`, a type with its own `MarshalJSON` or `MarshalText`, `any` and an interface without `union=`, a map whose key is not a string type (declare `type=map values=...`), `[]byte` and a named type over it, a channel, a function and `complex64`/`complex128`. A struct with no marked field used by a field or a body stops `generate` too, as does a generic struct, and a struct with marked fields and its own `MarshalJSON` or `MarshalText`, whose marked fields `encoding/json` never writes.
+These types stop `generate` at the field, which asks for a declared `type`: `time.Time` or another type with its own `MarshalJSON` or `MarshalText`, unless `bidirekt.Scalar` declares it, `any` and an interface without `union=` or `bidirekt.Union`, a map whose key is not a string type (declare `type=map values=...`), `[]byte` and a named type over it, a channel, a function and `complex64`/`complex128`. A struct with no marked field used by a field or a body stops `generate` too, as does a generic struct, and a struct with marked fields and its own `MarshalJSON` or `MarshalText`, whose marked fields `encoding/json` never writes.
 
 ### Names
 
@@ -526,6 +531,10 @@ A struct with a marked field in the project is written even when no resource use
 `bidirekt.Enum(PetStatusAvailable, PetStatusAdopted)` declares the enum of the named string type of its values, `PetStatus`, with the values in the order of the arguments; `bidirekt.Enum[PetStatus]("available", "adopted")` names the type. The values come from the arguments, never from the constants of the type. A field of that type is a `ref` to the enum, and a named string type without `bidirekt.Enum` is a `string`. An enum of the project is written even when no field uses it, and one from outside the project only when the contract uses it, as a struct is. A repeated or empty value, an `Enum` without values or on plain `string`, and two `Enum` of one type stop `generate`.
 
 A field of an interface type with `union={card: Card, pix: Pix}` is a `union` whose members are `ref`s to those schemas; on a `[]Payment` or a `map[string]Payment` field, the union is the items or the values. Each member is a struct schema that implements the interface, by value or by pointer, and appears once.
+
+`bidirekt.Scalar[DateTime]("DateTime")` declares a named type, `time.Time` too, as a GraphQL scalar: a field of that type is `type: scalar` with that name, and a REST body that reaches it stops `generate`. The same declaration repeated, in the project or in a module it imports, is written once; two names for one type stop `generate`, which names both, since a field carries one scalar name.
+
+`bidirekt.Union[SearchResult](Pet{}, Owner{})` declares an interface its members implement, or a struct with the fields they share, as a GraphQL union of those structs: a field of that type is a `ref` to it with no `union=`, which stops `generate` there. Each member is keyed by its schema name, which `bidirekt.Schema(Pet{}, bidirekt.Named("Animal"))` renames. A REST body can hold a union declared on an interface; one declared on a struct with fields of its own is GraphQL only, and a REST body that reaches it stops `generate`.
 
 ### Embedded structs
 

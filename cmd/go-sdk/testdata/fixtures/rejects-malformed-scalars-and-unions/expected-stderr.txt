@@ -1,0 +1,15 @@
+clients.go:21 "Status" is declared with bidirekt.Enum and bidirekt.Scalar: keep one
+clients.go:23 "Status" is declared with bidirekt.Enum and bidirekt.Scalar: keep one
+clients.go:27 bidirekt.Scalar gives "DateTime" two names, "DateTime" and "Instant", but a contract field carries one scalar name: keep one
+clients.go:29 bidirekt.Scalar gives "DateTime" two names, "DateTime" and "Instant", but a contract field carries one scalar name: keep one
+clients.go:31 bidirekt.Scalar is on "[]string", which is not a named type: declare one, as type DateTime string, and write bidirekt.Scalar[DateTime]("Tags")
+clients.go:35 cannot read "Date Time" as the name of bidirekt.Scalar: write the name of the GraphQL scalar, as bidirekt.Scalar[Timestamp]("DateTime")
+clients.go:43 bidirekt.Union of "SearchResult" lists "Owner", which does not implement it: add the methods of "SearchResult" to "Owner" or to its pointer
+clients.go:45 bidirekt.Union is on "Status", which is not an interface nor a struct: declare the union as an interface its members implement, or as a struct with the fields they share marked with bidirekt:"field"
+clients.go:51 bidirekt.Union of "Animal" has no members: write a value of each member as its arguments, as bidirekt.Union[Animal](Pet{}, Owner{})
+clients.go:57 members of bidirekt.Union must be written in place, one by one: write them without ...
+clients.go:63 bidirekt.Union of "Finding" lists "Pet" more than once: keep one
+clients.go:63 nil is not a member of bidirekt.Union: write a value of the struct of the member, as Pet{}
+clients.go:63 bidirekt.Union of "Finding" lists "Status", which is not a named struct: list structs with fields marked with bidirekt:"field"
+clients.go:63 bidirekt.Union of "Finding" lists "struct{}", which is not a named struct: list structs with fields marked with bidirekt:"field"
+clients.go:73 cannot translate struct "Toy": mark the fields of the contract with bidirekt:"field"

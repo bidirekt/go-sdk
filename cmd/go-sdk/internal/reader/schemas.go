@@ -55,6 +55,12 @@ func (this *reading) namedToSchema(named *types.Named) *structSchema {
 	if schema, found := this.schemas[typeName]; found {
 		return schema
 	}
+	if union, isUnion := this.unionDeclarations[typeName]; isUnion {
+		return this.unionToSchema(union)
+	}
+	if _, isScalar := this.scalarNames[typeName]; isScalar {
+		return nil
+	}
 	this.schemas[typeName] = nil
 	fields := named.Underlying().(*types.Struct)
 	if !this.structToFields(fields).marked {
@@ -78,7 +84,8 @@ func (this *reading) namedToSchema(named *types.Named) *structSchema {
 }
 
 // A schema named only in a tag (type=, items=, values=, union=) is a named struct of the loaded packages or
-// of the packages they import, found by its name in the contract; a struct found this way may name more.
+// of the packages they import, or an interface declared with bidirekt.Union, found by its name in the
+// contract; a schema found this way may name more.
 func (this *reading) readTagReferences() {
 	var candidates map[string][]*types.Named
 	for found := true; found; {
@@ -89,7 +96,7 @@ func (this *reading) readTagReferences() {
 				continue
 			}
 			if candidates == nil {
-				candidates = this.packagesToStructsByName()
+				candidates = this.packagesToSchemaTypesByName()
 			}
 			for _, named := range candidates[name] {
 				if schema := this.namedToSchema(named); schema != nil {
@@ -102,7 +109,7 @@ func (this *reading) readTagReferences() {
 	}
 }
 
-func (this *reading) packagesToStructsByName() map[string][]*types.Named {
+func (this *reading) packagesToSchemaTypesByName() map[string][]*types.Named {
 	byName := map[string][]*types.Named{}
 	visited := map[*types.Package]bool{}
 	var pending []*types.Package
@@ -122,6 +129,12 @@ func (this *reading) packagesToStructsByName() map[string][]*types.Named {
 		for _, named := range scopeToStructs(pkg.Scope()) {
 			name := this.schemaName(named.Obj())
 			byName[name] = append(byName[name], named)
+		}
+	}
+	for _, union := range this.unionsInOrder {
+		if _, isInterface := union.typeName.Type().Underlying().(*types.Interface); isInterface {
+			name := this.schemaName(union.typeName)
+			byName[name] = append(byName[name], union.typeName.Type().(*types.Named))
 		}
 	}
 	return byName

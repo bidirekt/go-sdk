@@ -32,6 +32,10 @@ type SchemaDeclaration struct{}
 
 type EnumDeclaration struct{}
 
+type ScalarDeclaration struct{}
+
+type UnionDeclaration struct{}
+
 type bodyDeclaration struct{}
 
 type schemaUse struct{}
@@ -106,4 +110,12 @@ func Schema(value any, options ...SchemaOption) SchemaDeclaration {
 
 func Enum[T ~string](values ...T) EnumDeclaration {
 	return EnumDeclaration{}
+}
+
+func Scalar[T any](name string) ScalarDeclaration {
+	return ScalarDeclaration{}
+}
+
+func Union[T any](members ...any) UnionDeclaration {
+	return UnionDeclaration{}
 }

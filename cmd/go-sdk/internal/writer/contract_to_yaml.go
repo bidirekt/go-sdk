@@ -126,11 +126,7 @@ func nodeToYaml(node model.Node) *yamlMap {
 		fields.add(nameKey("ref"), scalar(shape.Schema))
 	case model.Object:
 		fields.add(nameKey("type"), scalar("object"))
-		properties := &yamlMap{}
-		for _, property := range shape.Properties {
-			properties.add(nameKey(property.Name), nodeToYaml(property.Node))
-		}
-		fields.add(nameKey("properties"), properties)
+		fields.add(nameKey("properties"), propertiesToYaml(shape.Properties))
 	case model.Array:
 		fields.add(nameKey("type"), scalar("array"))
 		fields.add(nameKey("items"), nodeToYaml(shape.Items))
@@ -142,6 +138,9 @@ func nodeToYaml(node model.Node) *yamlMap {
 		fields.add(nameKey("members"), flowSequence(shape.Members))
 	case model.Union:
 		fields.add(nameKey("type"), scalar("union"))
+		if len(shape.Properties) > 0 {
+			fields.add(nameKey("properties"), propertiesToYaml(shape.Properties))
+		}
 		members := &yamlMap{}
 		for _, member := range shape.Members {
 			members.add(nameKey(member.Key), nodeToYaml(member.Node))
@@ -166,6 +165,14 @@ func nodeToYaml(node model.Node) *yamlMap {
 		fields.add(nameKey("description"), scalar(node.Description))
 	}
 	return fields
+}
+
+func propertiesToYaml(properties []model.Property) *yamlMap {
+	named := &yamlMap{}
+	for _, property := range properties {
+		named.add(nameKey(property.Name), nodeToYaml(property.Node))
+	}
+	return named
 }
 
 // indent is the indentation of the map's own lines.
