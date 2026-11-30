@@ -32,6 +32,18 @@ type Finding struct {
 
 var _ = bidirekt.Union[Finding](Owner{})
 
+type Vet struct {
+	SeenAt DateTime `json:"seenAt" bidirekt:"field"`
+}
+
+type Keeper interface {
+	isKeeper()
+}
+
+func (Vet) isKeeper() {}
+
+var _ = bidirekt.Union[Keeper](Vet{})
+
 type Stamps struct {
 	CreatedAt DateTime `json:"createdAt" bidirekt:"field"`
 }
@@ -42,6 +54,7 @@ type Pet struct {
 	Visits    []DateTime          `json:"visits" bidirekt:"field"`
 	Prices    map[string]*Money   `json:"prices" bidirekt:"field"`
 	AdoptedBy Adopter             `json:"adoptedBy" bidirekt:"field"`
+	Keeper    Keeper              `json:"keeper" bidirekt:"field"`
 	Owner     *Owner              `json:"owner" bidirekt:"field"`
 	Notes     map[string][]string `json:"notes" bidirekt:"field"`
 }

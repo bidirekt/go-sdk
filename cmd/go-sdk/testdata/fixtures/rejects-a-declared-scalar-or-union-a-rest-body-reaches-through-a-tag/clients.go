@@ -13,12 +13,18 @@ type Adopter interface {
 }
 
 type Shelter struct {
-	Name string `json:"name" bidirekt:"field"`
+	OpenedAt DateTime `json:"openedAt" bidirekt:"field"`
 }
 
 func (Shelter) isAdopter() {}
 
 var _ = bidirekt.Union[Adopter](Shelter{})
+
+type Finding struct {
+	Score int `json:"score" bidirekt:"field"`
+}
+
+var _ = bidirekt.Union[Finding](Shelter{})
 
 type Payment interface {
 	isPayment()
@@ -51,6 +57,7 @@ type Order struct {
 	Payment Payment        `json:"payment" bidirekt:"field union={card: Card, pix: Pix}"`
 	Visit   any            `json:"visit" bidirekt:"field type=Visit"`
 	Adopter any            `json:"adopter" bidirekt:"field type=Adopter"`
+	Finding any            `json:"finding" bidirekt:"field type=Finding"`
 	Checks  []any          `json:"checks" bidirekt:"field type=array items=Checkup"`
 	Vets    map[string]any `json:"vets" bidirekt:"field type=map values=Vet"`
 }

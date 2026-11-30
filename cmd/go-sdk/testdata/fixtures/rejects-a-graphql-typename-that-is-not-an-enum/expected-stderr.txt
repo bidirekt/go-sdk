@@ -1,0 +1,2 @@
+clients.go:27 the returns of query pet consumed from "petstore_api" reaches schemas.Pet.properties.__typename, of type "string": GraphQL names a type by __typename, which is one of the names the consumer knows, so give the field a type declared with bidirekt.Enum
+clients.go:29 the returns of query search consumed from "petstore_api" reaches schemas.Result.properties.__typename, of type "integer": GraphQL names a type by __typename, which is one of the names the consumer knows, so give the field a type declared with bidirekt.Enum

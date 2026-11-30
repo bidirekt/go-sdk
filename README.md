@@ -529,7 +529,7 @@ A field of an interface type with `union={card: Card, pix: Pix}` is a `union` wh
 
 `bidirekt.Scalar[DateTime]("DateTime")` declares a named type, `time.Time` too, as a GraphQL scalar: a field of that type is `type: scalar` with that name, and a REST body that reaches it stops `generate`.
 
-`bidirekt.Union[SearchResult](Pet{}, Owner{})` declares an interface its members implement, or a struct with the fields they share, as a GraphQL union of those structs: a field of that type is a `ref` to it with no `union=`, which stops `generate` there, and a REST body that reaches it stops `generate`.
+`bidirekt.Union[SearchResult](Pet{}, Owner{})` declares an interface its members implement, or a struct with the fields they share, as a GraphQL union of those structs: a field of that type is a `ref` to it with no `union=`, which stops `generate` there. Each member is keyed by its schema name, which `bidirekt.Schema(Pet{}, bidirekt.Named("Animal"))` renames. A REST body can hold a union declared on an interface; one declared on a struct with fields of its own is GraphQL only, and a REST body that reaches it stops `generate`.
 
 ### Embedded structs
 

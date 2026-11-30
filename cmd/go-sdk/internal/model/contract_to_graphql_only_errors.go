@@ -3,8 +3,8 @@ package model
 import "fmt"
 
 // ContractToGraphqlOnlyErrors refuses what the broker refuses at publish: a REST body reaching a GraphQL-only
-// key, and GraphQL arguments that are not an object that is never null. Each schema is walked once per protocol,
-// reported for the first body that reaches it.
+// key, GraphQL arguments that are not an object that is never null, and a GraphQL __typename that is not an
+// enum. Each schema is walked once per protocol, reported for the first body that reaches it.
 func ContractToGraphqlOnlyErrors(contract Contract) []Diagnostic {
 	schemas := map[string]Node{}
 	for _, schema := range contract.Schemas {
@@ -72,7 +72,9 @@ func (this *graphqlOnlyWalk) walk(node Node, path, use string, location SourceLo
 	if this.graphql && node.Arguments != "" {
 		this.refuseArguments(node.Arguments, fmt.Sprintf("the arguments= at %s, reached by %s,", path, use), location)
 	}
-	if !this.graphql {
+	if this.graphql {
+		this.refuseTypenameNotEnum(node, path, use, location)
+	} else {
 		this.refuseOutsideGraphql(node, path, use, location)
 	}
 	switch shape := node.Shape.(type) {
@@ -125,29 +127,44 @@ func (this *graphqlOnlyWalk) refuseOutsideGraphql(node Node, path, use string, l
 	}
 }
 
+// A type name is read as one of the names the consumer knows, so __typename is an enum, written in place or
+// by ref. Refs that end nowhere are left to the check of every reference.
+func (this *graphqlOnlyWalk) refuseTypenameNotEnum(node Node, path, use string, location SourceLocation) {
+	var properties []Property
+	switch shape := node.Shape.(type) {
+	case Object:
+		properties = shape.Properties
+	case Union:
+		properties = shape.Properties
+	}
+	for _, property := range properties {
+		if property.Name != "__typename" {
+			continue
+		}
+		end, _, ends := this.endOfRefs(property.Node)
+		if _, isEnum := end.Shape.(Enum); ends && !isEnum {
+			this.errors = append(this.errors, Diagnostic{
+				Message:  fmt.Sprintf("%s reaches %s.properties.__typename, of type %q: GraphQL names a type by __typename, which is one of the names the consumer knows, so give the field a type declared with bidirekt.Enum", use, path, shapeToType(end.Shape)),
+				Location: location,
+			})
+		}
+	}
+}
+
 // The refs from name end on the schema of the arguments; a nullable link anywhere on the way makes them nullable.
 // A name no schema declares is left to the check of every reference.
 func (this *graphqlOnlyWalk) refuseArguments(name, use string, location SourceLocation) {
 	node, declared := this.schemas[name]
-	nullable, followed := false, map[string]bool{}
-	for declared {
-		nullable = nullable || node.Nullable
-		ref, isRef := node.Shape.(Ref)
-		if !isRef {
-			break
-		}
-		if followed[ref.Schema] {
-			return
-		}
-		followed[ref.Schema] = true
-		node, declared = this.schemas[ref.Schema]
-	}
 	if !declared {
 		return
 	}
+	end, nullable, ends := this.endOfRefs(node)
+	if !ends {
+		return
+	}
 	what := ""
-	if _, isObject := node.Shape.(Object); !isObject {
-		what = fmt.Sprintf("of type %q", shapeToType(node.Shape))
+	if _, isObject := end.Shape.(Object); !isObject {
+		what = fmt.Sprintf("of type %q", shapeToType(end.Shape))
 	} else if nullable {
 		what = "nullable"
 	}
@@ -156,6 +173,25 @@ func (this *graphqlOnlyWalk) refuseArguments(name, use string, location SourceLo
 			Message:  fmt.Sprintf("%s name %q, which is %s: the arguments of a GraphQL field are an object that is never null, so name a struct with the arguments marked with bidirekt:\"field\"", use, name, what),
 			Location: location,
 		})
+	}
+}
+
+// endOfRefs follows the refs from node to the node they end on; nullable tells whether a link on the way, node
+// itself included, is nullable. Refs that reach a name no schema declares, or loop, end nowhere.
+func (this *graphqlOnlyWalk) endOfRefs(node Node) (end Node, nullable, ends bool) {
+	nullable, followed := node.Nullable, map[string]bool{}
+	for {
+		ref, isRef := node.Shape.(Ref)
+		if !isRef {
+			return node, nullable, true
+		}
+		target, declared := this.schemas[ref.Schema]
+		if !declared || followed[ref.Schema] {
+			return Node{}, false, false
+		}
+		followed[ref.Schema] = true
+		node = target
+		nullable = nullable || node.Nullable
 	}
 }
 

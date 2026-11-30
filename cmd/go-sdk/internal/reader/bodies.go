@@ -4,7 +4,6 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
-	"strings"
 
 	"github.com/bidirekt/go-sdk/cmd/go-sdk/internal/model"
 	"golang.org/x/tools/go/packages"
@@ -172,13 +171,21 @@ func (this *reading) restBodyReachesGraphqlOnlyType(rest restBody) bool {
 	return this.reachesGraphqlOnlyType(rest.written, rest.position, rest.pkg, this.schemaNamesToTypeNames(), map[types.Type]bool{})
 }
 
-// A REST body reaches the types its items, values and marked fields hold, and the schemas their tags name; a
-// type declared with bidirekt.Scalar or bidirekt.Union is GraphQL only.
+// A REST body reaches the types its items, values, marked fields and union members hold, and the schemas
+// their tags name; a type declared with bidirekt.Scalar, and a union declared on a struct with fields of its
+// own, are GraphQL only.
 func (this *reading) reachesGraphqlOnlyType(original types.Type, position token.Pos, from *types.Package, byName map[string][]*types.TypeName, visited map[types.Type]bool) bool {
 	written := types.Unalias(original)
+	var union *unionDeclaration
 	if named, isNamed := written.(*types.Named); isNamed {
-		if declaration := this.typeToGraphqlOnlyDeclaration(named.Origin().Obj()); declaration != "" {
-			this.addErrorAt(position, "%q is declared as a GraphQL %s with bidirekt.%s, so a REST body cannot use it: use another type here", typeToText(original, from), strings.ToLower(declaration), declaration)
+		typeName := named.Origin().Obj()
+		if _, isScalar := this.scalarNames[typeName]; isScalar {
+			this.addErrorAt(position, "%q is declared as a GraphQL scalar with bidirekt.Scalar, so a REST body cannot use it: use another type here", typeToText(original, from))
+			return true
+		}
+		union = this.unionDeclarations[typeName]
+		if fields, isStruct := named.Underlying().(*types.Struct); union != nil && isStruct && this.structToFields(fields).marked {
+			this.addErrorAt(position, "%q is declared with bidirekt.Union on a struct with fields of its own, which only GraphQL reads, so a REST body cannot use it: declare the union on an interface its members implement, or use another type here", typeToText(original, from))
 			return true
 		}
 	}
@@ -186,6 +193,13 @@ func (this *reading) reachesGraphqlOnlyType(original types.Type, position token.
 		return false
 	}
 	visited[written] = true
+	if union != nil {
+		reaches := false
+		for _, member := range union.members {
+			reaches = this.reachesGraphqlOnlyType(member.written, position, from, byName, visited) || reaches
+		}
+		return reaches
+	}
 	switch shape := written.Underlying().(type) {
 	case *types.Pointer:
 		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, byName, visited)
