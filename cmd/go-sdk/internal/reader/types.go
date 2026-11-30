@@ -81,13 +81,61 @@ func typeToScalarNode(written types.Type, name string) model.Node {
 	return model.Node{Shape: model.Scalar{Name: name}}
 }
 
+// A slice, array or map type that contains itself is a schema of its own, a ref where it contains itself.
 func (this *reading) typeToNode(original types.Type, place typePlace) (model.Node, bool) {
-	written := types.Unalias(original)
+	collection, isCollection := typeToNamedCollection(original)
+	if isCollection && this.isRecursive(collection) {
+		return this.recursiveToRef(collection, place)
+	}
 	leave, entered := this.enterInPlace(original, place)
 	if !entered {
 		return model.Node{}, false
 	}
-	defer leave()
+	node, readable := this.typeToNodeInPlace(original, place)
+	leave()
+	if !isCollection || this.recursiveSchemas[collection.Obj()] == nil {
+		return node, readable
+	}
+	schema := this.recursiveSchemas[collection.Obj()]
+	schema.schema.Node = node
+	this.schemas[collection.Obj()] = schema
+	return model.Node{Shape: model.Ref{Schema: schema.schema.Name}}, readable
+}
+
+func typeToNamedCollection(original types.Type) (*types.Named, bool) {
+	named, isNamed := types.Unalias(original).(*types.Named)
+	if !isNamed {
+		return nil, false
+	}
+	switch named.Underlying().(type) {
+	case *types.Slice, *types.Array, *types.Map:
+		return named, true
+	}
+	return nil, false
+}
+
+// A collection is recursive once it is met inside itself, while it is written in place.
+func (this *reading) isRecursive(collection *types.Named) bool {
+	return this.recursiveSchemas[collection.Obj()] != nil || this.inProgress[types.TypeString(collection, nil)]
+}
+
+func (this *reading) recursiveToRef(collection *types.Named, place typePlace) (model.Node, bool) {
+	if collection.TypeArgs().Len() > 0 {
+		this.addErrorAt(place.position, "cannot translate recursive generic type %q: declare it without type parameters, as type Tree []Tree, and use it instead", typeToText(collection, place.pkg))
+		return model.Node{}, false
+	}
+	typeName := collection.Obj()
+	schema := this.recursiveSchemas[typeName]
+	if schema == nil {
+		schema = &structSchema{schema: model.NamedSchema{Name: this.schemaName(typeName), Location: this.locationAt(typeName.Pos())}}
+		this.recursiveSchemas[typeName] = schema
+	}
+	schema.referenced = true
+	return model.Node{Shape: model.Ref{Schema: schema.schema.Name}}, true
+}
+
+func (this *reading) typeToNodeInPlace(original types.Type, place typePlace) (model.Node, bool) {
+	written := types.Unalias(original)
 	if pointer, isPointer := written.Underlying().(*types.Pointer); isPointer {
 		node, readable := this.typeToNode(pointer.Elem(), place)
 		node.Nullable = true

@@ -1,0 +1,2 @@
+pets.go:9 cannot place the union= in "Tree": write it on a field whose type, items or values are an interface
+pets.go:10 cannot translate recursive generic type "Chain[int]": declare it without type parameters, as type Tree []Tree, and use it instead

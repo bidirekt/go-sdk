@@ -10,15 +10,17 @@ type Categories map[string]Categories
 
 type Lineage []*Lineage
 
-type Chain[T any] []Chain[T]
+type Forest []Groves
+
+type Groves map[string]Forest
 
 type Pet struct {
 	Name       string     `json:"name" bidirekt:"field"`
 	Family     Tree       `json:"family" bidirekt:"field"`
 	Categories Categories `json:"categories" bidirekt:"field"`
 	Lineage    Lineage    `json:"lineage" bidirekt:"field"`
-	Breeders   Tree       `json:"breeders" bidirekt:"field union={kennel: Pet}"`
-	Chain      Chain[int] `json:"chain" bidirekt:"field"`
+	Forest     Forest     `json:"forest" bidirekt:"field"`
+	Groves     Groves     `json:"groves" bidirekt:"field"`
 }
 
 var _ = bidirekt.RestProvides("GET", "/trees",
