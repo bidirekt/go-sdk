@@ -75,7 +75,7 @@ func (this *reading) readUnionMembers(contractTypeNames []*types.TypeName) {
 				this.addErrorAt(field.position, "the union= lists %q, which is not a struct: list structs with fields marked with bidirekt:\"field\"", name)
 			}
 			for _, memberType := range memberTypes {
-				if !types.Implements(memberType, field.methods) && !types.Implements(types.NewPointer(memberType), field.methods) {
+				if !implementsByValueOrPointer(memberType, field.methods) {
 					this.addErrorAt(field.position, "the union= lists %q, which does not implement %q: add the methods of %q to %q or to its pointer", name, typeToText(field.written, field.pkg), typeToText(field.written, field.pkg), typeToText(memberType, field.pkg))
 				}
 			}
@@ -115,7 +115,7 @@ func (this *reading) readUnion(pkg *packages.Package, declaration sdkCall) {
 		case slices.ContainsFunc(union.members, func(earlier unionMember) bool { return types.Identical(earlier.written, member) }):
 			this.addError(arg, "bidirekt.Union of %q lists %q more than once: keep one", named.Obj().Name(), typeToText(member, pkg.Types))
 			readable = false
-		case isInterface && !types.Implements(member, methods) && !types.Implements(types.NewPointer(member), methods):
+		case isInterface && !implementsByValueOrPointer(member, methods):
 			this.addError(arg, "bidirekt.Union of %q lists %q, which does not implement it: add the methods of %q to %q or to its pointer", named.Obj().Name(), typeToText(member, pkg.Types), named.Obj().Name(), typeToText(member, pkg.Types))
 			readable = false
 		}
@@ -155,12 +155,23 @@ func (this *reading) unionToSchema(union *unionDeclaration) *structSchema {
 		shape.Properties = this.structToObject(fields, schema.schema.Name).Shape.(model.Object).Properties
 	}
 	for _, member := range union.members {
-		if node, readable := this.typeToNode(member.written, typePlace{position: member.position, pkg: union.pkg}); readable {
-			shape.Members = append(shape.Members, model.UnionMember{Key: node.Shape.(model.Ref).Schema, Node: node})
+		node, readable := this.typeToNode(member.written, typePlace{position: member.position, pkg: union.pkg})
+		if !readable {
+			continue
 		}
+		ref, isRef := node.Shape.(model.Ref)
+		if !isRef {
+			this.addErrorAt(member.position, "bidirekt.Union of %q lists %q, which is declared with bidirekt.Scalar: list structs with fields marked with bidirekt:\"field\"", union.typeName.Name(), typeToText(member.written, union.pkg))
+			continue
+		}
+		shape.Members = append(shape.Members, model.UnionMember{Key: ref.Schema, Node: node})
 	}
 	schema.schema.Node = model.Node{Shape: shape}
 	return schema
+}
+
+func implementsByValueOrPointer(member types.Type, methods *types.Interface) bool {
+	return types.Implements(member, methods) || types.Implements(types.NewPointer(member), methods)
 }
 
 func isNamedStruct(written types.Type) bool {

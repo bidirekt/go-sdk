@@ -92,6 +92,10 @@ func (this *reading) typeToNode(original types.Type, place typePlace) (model.Nod
 			return model.Node{Shape: model.Scalar{Name: scalar}}, true
 		}
 		if union, found := this.unionDeclarations[named.Obj()]; found {
+			if place.union != nil {
+				this.addErrorAt(place.position, "%q is declared with bidirekt.Union, which lists its members: remove union= from the field", typeToText(original, place.pkg))
+				return model.Node{}, false
+			}
 			schema := this.unionToSchema(union)
 			schema.referenced = true
 			return model.Node{Shape: model.Ref{Schema: schema.schema.Name}}, true

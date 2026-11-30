@@ -30,7 +30,6 @@ type reading struct {
 	schemaNames        map[*types.TypeName]string
 	schemaDeclarations []schemaDeclaration
 	enumNames          map[*types.TypeName]string
-	enumDeclarations   map[*types.TypeName]*ast.CallExpr
 	scalarNames        map[*types.TypeName]string
 	unionDeclarations  map[*types.TypeName]*unionDeclaration
 	unionsInOrder      []*unionDeclaration
@@ -55,7 +54,6 @@ func ProjectToResult(project Project) Result {
 		loaded:            loaded,
 		schemaNames:       map[*types.TypeName]string{},
 		enumNames:         map[*types.TypeName]string{},
-		enumDeclarations:  map[*types.TypeName]*ast.CallExpr{},
 		scalarNames:       map[*types.TypeName]string{},
 		unionDeclarations: map[*types.TypeName]*unionDeclaration{},
 		typeDeclarations:  map[*types.TypeName]sdkCall{},

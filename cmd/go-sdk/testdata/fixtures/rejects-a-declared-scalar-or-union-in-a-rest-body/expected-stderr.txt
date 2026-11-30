@@ -1,0 +1,6 @@
+clients.go:36 "DateTime" is declared as a GraphQL scalar with bidirekt.Scalar, so a REST body cannot use it: use another type here
+clients.go:42 "DateTime" is declared as a GraphQL scalar with bidirekt.Scalar, so a REST body cannot use it: use another type here
+clients.go:43 "Money" is declared as a GraphQL scalar with bidirekt.Scalar, so a REST body cannot use it: use another type here
+clients.go:44 "Adopter" is declared as a GraphQL union with bidirekt.Union, so a REST body cannot use it: use another type here
+clients.go:55 "Finding" is declared as a GraphQL union with bidirekt.Union, so a REST body cannot use it: use another type here
+clients.go:57 "Money" is declared as a GraphQL scalar with bidirekt.Scalar, so a REST body cannot use it: use another type here

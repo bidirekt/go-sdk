@@ -58,6 +58,9 @@ func (this *reading) namedToSchema(named *types.Named) *structSchema {
 	if union, isUnion := this.unionDeclarations[typeName]; isUnion {
 		return this.unionToSchema(union)
 	}
+	if _, isScalar := this.scalarNames[typeName]; isScalar {
+		return nil
+	}
 	this.schemas[typeName] = nil
 	fields := named.Underlying().(*types.Struct)
 	if !this.structToFields(fields).marked {

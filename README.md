@@ -513,7 +513,7 @@ A struct tag Go cannot read (`json:"name",bidirekt:"field"`, `json: "name" bidir
 
 A declared `type` is the whole type of the field, in the contract's words, even where Go has no translation: a primitive (`string`, `integer`, `float`, `number`, `boolean`), the name of a schema, `array` with `items=`, or `map` with `values=`; `items` and `values` take a primitive or a schema name. A short form like `type=[]Pet` stops `generate`, which shows the long one. `optional` and `nullable` still come from Go when not declared, and a declared one wins.
 
-These types stop `generate` at the field, which asks for a declared `type`: `time.Time`, a type with its own `MarshalJSON` or `MarshalText`, `any` and an interface without `union=`, a map whose key is not a string type (declare `type=map values=...`), `[]byte` and a named type over it, a channel, a function and `complex64`/`complex128`. A struct with no marked field used by a field or a body stops `generate` too, as does a generic struct, and a struct with marked fields and its own `MarshalJSON` or `MarshalText`, whose marked fields `encoding/json` never writes.
+These types stop `generate` at the field, which asks for a declared `type`: `time.Time` or another type with its own `MarshalJSON` or `MarshalText`, unless `bidirekt.Scalar` declares it, `any` and an interface without `union=`, a map whose key is not a string type (declare `type=map values=...`), `[]byte` and a named type over it, a channel, a function and `complex64`/`complex128`. A struct with no marked field used by a field or a body stops `generate` too, as does a generic struct, and a struct with marked fields and its own `MarshalJSON` or `MarshalText`, whose marked fields `encoding/json` never writes.
 
 ### Names
 
@@ -526,6 +526,10 @@ A struct with a marked field in the project is written even when no resource use
 `bidirekt.Enum(PetStatusAvailable, PetStatusAdopted)` declares the enum of the named string type of its values, `PetStatus`, with the values in the order of the arguments; `bidirekt.Enum[PetStatus]("available", "adopted")` names the type. The values come from the arguments, never from the constants of the type. A field of that type is a `ref` to the enum, and a named string type without `bidirekt.Enum` is a `string`. An enum of the project is written even when no field uses it, and one from outside the project only when the contract uses it, as a struct is. A repeated or empty value, an `Enum` without values or on plain `string`, and two `Enum` of one type stop `generate`.
 
 A field of an interface type with `union={card: Card, pix: Pix}` is a `union` whose members are `ref`s to those schemas; on a `[]Payment` or a `map[string]Payment` field, the union is the items or the values. Each member is a struct schema that implements the interface, by value or by pointer, and appears once.
+
+`bidirekt.Scalar[DateTime]("DateTime")` declares a named type, `time.Time` too, as a GraphQL scalar: a field of that type is `type: scalar` with that name, and a REST body that reaches it stops `generate`.
+
+`bidirekt.Union[SearchResult](Pet{}, Owner{})` declares an interface its members implement, or a struct with the fields they share, as a GraphQL union of those structs: a field of that type is a `ref` to it with no `union=`, which stops `generate` there, and a REST body that reaches it stops `generate`.
 
 ### Embedded structs
 

@@ -52,6 +52,11 @@ func (this *reading) readSchemaDeclarationTypes() {
 		typed := declaration.typeName.Type().(*types.Named)
 		_, isEnum := this.enumNames[declaration.typeName]
 		_, isUnion := this.unionDeclarations[declaration.typeName]
+		_, isScalar := this.scalarNames[declaration.typeName]
+		if isScalar {
+			this.addError(declaration.call, "bidirekt.Schema is on %q, which is declared with bidirekt.Scalar: the scalar has the name bidirekt.Scalar gives it, so remove bidirekt.Schema", declaration.typeName.Name())
+			continue
+		}
 		if isEnum || isUnion {
 			continue
 		}
@@ -106,14 +111,7 @@ func (this *reading) readEnum(pkg *packages.Package, declaration sdkCall) {
 		}
 		members = append(members, member)
 	}
-	if earlier, declared := this.enumDeclarations[typeName]; declared {
-		message := "bidirekt.Enum is declared more than once for %q: keep one"
-		this.addError(earlier, message, typeName.Name())
-		this.addError(declaration.call, message, typeName.Name())
-		return
-	}
-	this.enumDeclarations[typeName] = declaration.call
-	if !readable {
+	if !this.declaresType(typeName, declaration) || !readable {
 		return
 	}
 	name := this.schemaName(typeName)
@@ -146,9 +144,6 @@ func (this *reading) readScalar(pkg *packages.Package, declaration sdkCall) {
 // A type takes one of bidirekt.Enum, bidirekt.Scalar and bidirekt.Union, once.
 func (this *reading) declaresType(typeName *types.TypeName, declaration sdkCall) bool {
 	earlier, declared := this.typeDeclarations[typeName]
-	if enum, isEnum := this.enumDeclarations[typeName]; isEnum {
-		earlier, declared = sdkCall{function: "Enum", call: enum}, true
-	}
 	if !declared {
 		this.typeDeclarations[typeName] = declaration
 		return true

@@ -88,7 +88,12 @@ func (this *reading) readArguments(pkg *packages.Package, expr ast.Expr) (model.
 	if !readable {
 		return reference, false
 	}
-	reference.Schema = node.Shape.(model.Ref).Schema
+	ref, isRef := node.Shape.(model.Ref)
+	if !isRef {
+		this.addError(expr, "cannot translate %q as the arguments: it is declared with bidirekt.Scalar, so declare a struct with the arguments marked with bidirekt:\"field\" and use it in bidirekt.Arguments", typeToText(written, pkg.Types))
+		return reference, false
+	}
+	reference.Schema = ref.Schema
 	return reference, true
 }
 

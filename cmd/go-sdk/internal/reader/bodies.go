@@ -2,7 +2,9 @@ package reader
 
 import (
 	"go/ast"
+	"go/token"
 	"go/types"
+	"strings"
 
 	"github.com/bidirekt/go-sdk/cmd/go-sdk/internal/model"
 	"golang.org/x/tools/go/packages"
@@ -28,6 +30,9 @@ func (this *reading) readBody(pkg *packages.Package, option sdkCall, expr ast.Ex
 			return body, false
 		}
 		return body, true
+	}
+	if this.reachesGraphqlOnlyType(typed.Type, expr.Pos(), pkg.Types, map[types.Type]bool{}) {
+		return body, false
 	}
 	place := bodyPlace{expr: expr, typed: typePlace{position: expr.Pos(), pkg: pkg.Types, body: true}, name: name, named: named}
 	body.Schema, readable = this.typeToBodySchema(typed.Type, place)
@@ -145,6 +150,53 @@ func (this *reading) addDerivedSchema(name string, node model.Node, place bodyPl
 func (this *reading) unreadableBody(written types.Type, place bodyPlace) (string, bool) {
 	this.addError(place.expr, "cannot translate a body of type %q: %sdeclare a struct with the fields of the contract marked with bidirekt:\"field\" and use it as the body", typeToText(written, place.typed.pkg), marshalerToReason(written))
 	return "", false
+}
+
+// A REST body reaches the types its items, values and marked fields hold; a type declared with bidirekt.Scalar
+// or bidirekt.Union is GraphQL only. A field declared with a tag is the type its tag writes.
+func (this *reading) reachesGraphqlOnlyType(original types.Type, position token.Pos, from *types.Package, visited map[types.Type]bool) bool {
+	written := types.Unalias(original)
+	if named, isNamed := written.(*types.Named); isNamed {
+		if declaration := this.typeToGraphqlOnlyDeclaration(named.Origin().Obj()); declaration != "" {
+			this.addErrorAt(position, "%q is declared as a GraphQL %s with bidirekt.%s, so a REST body cannot use it: use another type here", typeToText(original, from), strings.ToLower(declaration), declaration)
+			return true
+		}
+	}
+	if visited[written] || hasMarshaler(written) {
+		return false
+	}
+	visited[written] = true
+	switch shape := written.Underlying().(type) {
+	case *types.Pointer:
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+	case *types.Slice:
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+	case *types.Array:
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+	case *types.Map:
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+	case *types.Struct:
+		reaches := false
+		for _, visible := range this.structToFields(shape).visible {
+			field := visible.field
+			if !field.tag.marked || field.tag.options.declared != nil || field.tag.options.scalar != "" || field.quoted {
+				continue
+			}
+			reaches = this.reachesGraphqlOnlyType(field.variable.Type(), field.variable.Pos(), field.variable.Pkg(), visited) || reaches
+		}
+		return reaches
+	}
+	return false
+}
+
+func (this *reading) typeToGraphqlOnlyDeclaration(typeName *types.TypeName) string {
+	if _, isScalar := this.scalarNames[typeName]; isScalar {
+		return "Scalar"
+	}
+	if _, isUnion := this.unionDeclarations[typeName]; isUnion {
+		return "Union"
+	}
+	return ""
 }
 
 func isBytes(collection types.Type) bool {
