@@ -75,7 +75,7 @@ func (this *reading) readArguments(pkg *packages.Package, expr ast.Expr) (model.
 	reference := model.Reference{Location: this.location(expr)}
 	typed := pkg.TypesInfo.Types[expr]
 	written := types.Unalias(deref(typed.Type))
-	_, isNamed := written.(*types.Named)
+	named, isNamed := written.(*types.Named)
 	if typed.IsNil() {
 		this.addError(expr, "nil has no schema of arguments: write a value of the struct of the arguments, as bidirekt.Arguments(PetArgs{})")
 		return reference, false
@@ -84,17 +84,29 @@ func (this *reading) readArguments(pkg *packages.Package, expr ast.Expr) (model.
 		this.addError(expr, "cannot translate %q as the arguments: declare a struct with the arguments marked with bidirekt:\"field\" and use it in bidirekt.Arguments", typeToText(written, pkg.Types))
 		return reference, false
 	}
+	if declaration := this.typeToGraphqlOnlyDeclaration(named.Origin().Obj()); declaration != "" {
+		this.addError(expr, "cannot translate %q as the arguments: it is declared with bidirekt.%s, so declare a struct with the arguments marked with bidirekt:\"field\" and use it in bidirekt.Arguments", typeToText(written, pkg.Types), declaration)
+		return reference, false
+	}
 	node, readable := this.typeToNode(written, typePlace{position: expr.Pos(), pkg: pkg.Types})
 	if !readable {
 		return reference, false
 	}
-	ref, isRef := node.Shape.(model.Ref)
-	if !isRef {
-		this.addError(expr, "cannot translate %q as the arguments: it is declared with bidirekt.Scalar, so declare a struct with the arguments marked with bidirekt:\"field\" and use it in bidirekt.Arguments", typeToText(written, pkg.Types))
-		return reference, false
-	}
-	reference.Schema = ref.Schema
+	reference.Schema = node.Shape.(model.Ref).Schema
 	return reference, true
+}
+
+// arguments= names its schema by its name in the contract, so only once the tags are read is the type it
+// names known.
+func (this *reading) readArgumentsTags() {
+	byName := this.schemaNamesToTypeNames()
+	for variable, node := range this.fieldNodes {
+		for _, typeName := range byName[node.Arguments] {
+			if declaration := this.typeToGraphqlOnlyDeclaration(typeName); declaration != "" {
+				this.addErrorAt(variable.Pos(), "arguments=%s names %q, which is declared with bidirekt.%s: name a struct with the arguments marked with bidirekt:\"field\"", node.Arguments, typeToText(typeName.Type(), variable.Pkg()), declaration)
+			}
+		}
+	}
 }
 
 // The schema of the returns is the struct or the enum it names; any other one is named after what it holds,

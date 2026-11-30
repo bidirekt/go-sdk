@@ -2,3 +2,5 @@ clients.go:13 bidirekt.Schema is on "Money", which is declared with bidirekt.Sca
 clients.go:31 bidirekt.Union of "Found" lists "Money", which is declared with bidirekt.Scalar: list structs with fields marked with bidirekt:"field"
 clients.go:42 "Adopter" is declared with bidirekt.Union, which lists its members: remove union= from the field
 clients.go:45 cannot translate "Money" as the arguments: it is declared with bidirekt.Scalar, so declare a struct with the arguments marked with bidirekt:"field" and use it in bidirekt.Arguments
+clients.go:54 arguments=Finding names "Finding", which is declared with bidirekt.Union: name a struct with the arguments marked with bidirekt:"field"
+clients.go:57 cannot translate "Finding" as the arguments: it is declared with bidirekt.Union, so declare a struct with the arguments marked with bidirekt:"field" and use it in bidirekt.Arguments

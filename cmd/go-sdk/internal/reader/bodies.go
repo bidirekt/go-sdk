@@ -10,6 +10,12 @@ import (
 	"golang.org/x/tools/go/packages"
 )
 
+type restBody struct {
+	written  types.Type
+	position token.Pos
+	pkg      *types.Package
+}
+
 type bodyPlace struct {
 	expr  ast.Expr
 	typed typePlace
@@ -31,9 +37,11 @@ func (this *reading) readBody(pkg *packages.Package, option sdkCall, expr ast.Ex
 		}
 		return body, true
 	}
-	if this.reachesGraphqlOnlyType(typed.Type, expr.Pos(), pkg.Types, map[types.Type]bool{}) {
+	rest := restBody{written: typed.Type, position: expr.Pos(), pkg: pkg.Types}
+	if this.restBodyReachesGraphqlOnlyType(rest) {
 		return body, false
 	}
+	this.restBodies = append(this.restBodies, rest)
 	place := bodyPlace{expr: expr, typed: typePlace{position: expr.Pos(), pkg: pkg.Types, body: true}, name: name, named: named}
 	body.Schema, readable = this.typeToBodySchema(typed.Type, place)
 	return body, readable
@@ -152,9 +160,21 @@ func (this *reading) unreadableBody(written types.Type, place bodyPlace) (string
 	return "", false
 }
 
-// A REST body reaches the types its items, values and marked fields hold; a type declared with bidirekt.Scalar
-// or bidirekt.Union is GraphQL only. A field declared with a tag is the type its tag writes.
-func (this *reading) reachesGraphqlOnlyType(original types.Type, position token.Pos, from *types.Package, visited map[types.Type]bool) bool {
+// A tag names its schemas by their name in the contract, so only once the tags are read are the types it
+// names known.
+func (this *reading) readRestBodiesThroughTags() {
+	for _, rest := range this.restBodies {
+		this.restBodyReachesGraphqlOnlyType(rest)
+	}
+}
+
+func (this *reading) restBodyReachesGraphqlOnlyType(rest restBody) bool {
+	return this.reachesGraphqlOnlyType(rest.written, rest.position, rest.pkg, this.schemaNamesToTypeNames(), map[types.Type]bool{})
+}
+
+// A REST body reaches the types its items, values and marked fields hold, and the schemas their tags name; a
+// type declared with bidirekt.Scalar or bidirekt.Union is GraphQL only.
+func (this *reading) reachesGraphqlOnlyType(original types.Type, position token.Pos, from *types.Package, byName map[string][]*types.TypeName, visited map[types.Type]bool) bool {
 	written := types.Unalias(original)
 	if named, isNamed := written.(*types.Named); isNamed {
 		if declaration := this.typeToGraphqlOnlyDeclaration(named.Origin().Obj()); declaration != "" {
@@ -168,25 +188,52 @@ func (this *reading) reachesGraphqlOnlyType(original types.Type, position token.
 	visited[written] = true
 	switch shape := written.Underlying().(type) {
 	case *types.Pointer:
-		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, byName, visited)
 	case *types.Slice:
-		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, byName, visited)
 	case *types.Array:
-		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, byName, visited)
 	case *types.Map:
-		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, visited)
+		return this.reachesGraphqlOnlyType(shape.Elem(), position, from, byName, visited)
 	case *types.Struct:
 		reaches := false
 		for _, visible := range this.structToFields(shape).visible {
 			field := visible.field
-			if !field.tag.marked || field.tag.options.declared != nil || field.tag.options.scalar != "" || field.quoted {
-				continue
+			if field.tag.marked {
+				reaches = this.fieldReachesGraphqlOnlyType(field, byName, visited) || reaches
 			}
-			reaches = this.reachesGraphqlOnlyType(field.variable.Type(), field.variable.Pos(), field.variable.Pkg(), visited) || reaches
 		}
 		return reaches
 	}
 	return false
+}
+
+func (this *reading) fieldReachesGraphqlOnlyType(field *directField, byName map[string][]*types.TypeName, visited map[types.Type]bool) bool {
+	position, from := field.variable.Pos(), field.variable.Pkg()
+	node, byTag := fieldToTagNode(field)
+	reaches := false
+	if !byTag {
+		reaches = this.reachesGraphqlOnlyType(field.variable.Type(), position, from, byName, visited)
+		if union := field.tag.options.union; union != nil {
+			node = model.Node{Shape: *union}
+		}
+	}
+	for _, reference := range model.NodeToReferences(node, model.SourceLocation{}) {
+		for _, typeName := range byName[reference.Schema] {
+			reaches = this.reachesGraphqlOnlyType(typeName.Type(), position, from, byName, visited) || reaches
+		}
+	}
+	return reaches
+}
+
+func (this *reading) schemaNamesToTypeNames() map[string][]*types.TypeName {
+	byName := map[string][]*types.TypeName{}
+	for typeName, schema := range this.schemas {
+		if schema != nil {
+			byName[schema.schema.Name] = append(byName[schema.schema.Name], typeName)
+		}
+	}
+	return byName
 }
 
 func (this *reading) typeToGraphqlOnlyDeclaration(typeName *types.TypeName) string {

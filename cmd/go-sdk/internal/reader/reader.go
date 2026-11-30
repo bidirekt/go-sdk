@@ -35,6 +35,7 @@ type reading struct {
 	unionsInOrder      []*unionDeclaration
 	typeDeclarations   map[*types.TypeName]sdkCall
 	unions             []unionField
+	restBodies         []restBody
 	schemas            map[*types.TypeName]*structSchema
 	derivedSchemas     []model.NamedSchema
 	embeddedNames      map[*types.TypeName]bool
@@ -103,6 +104,8 @@ func (this *reading) read() {
 	this.readCalls(project, this.readGraph, "Graph")
 	this.readSchemaDeclarationTypes()
 	this.readTagReferences()
+	this.readRestBodiesThroughTags()
+	this.readArgumentsTags()
 	contractTypeNames := this.schemasToContractTypeNames()
 	var schemaPackages []*packages.Package
 	for _, typeName := range contractTypeNames {

@@ -43,3 +43,15 @@ type Shelter struct {
 }
 
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("found"), bidirekt.Arguments(Money{}), bidirekt.Returns(Shelter{}))
+
+type Finding struct {
+	Score int `json:"score" bidirekt:"field"`
+}
+
+var _ = bidirekt.Union[Finding](Pet{})
+
+type Kennel struct {
+	Pets []Pet `json:"pets" bidirekt:"field arguments=Finding"`
+}
+
+var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("finding"), bidirekt.Arguments(Finding{}), bidirekt.Returns(Kennel{}))
