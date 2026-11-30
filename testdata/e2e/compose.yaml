@@ -40,9 +40,9 @@ services:
     image: ghcr.io/bidirekt/cli:0.5.0
     profiles: [cli]
     network_mode: service:broker
-    working_dir: /fixtures
+    working_dir: /work
     environment:
       BIDIREKT_BROKER_URL: http://localhost:8080
       BIDIREKT_API_KEY:
     volumes:
-      - ${E2E_WORKSPACE:-../../cmd/go-sdk/testdata/fixtures}:/fixtures:ro
+      - ${E2E_WORKSPACE:-../../cmd/go-sdk/testdata/fixtures}:/work:ro
