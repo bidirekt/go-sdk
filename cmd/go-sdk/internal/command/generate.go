@@ -48,6 +48,9 @@ func generate(options generateOptions, cwd string) Result {
 	read := reader.ProjectToResult(project)
 	contract, mergeErrors := model.DeclarationsToContract(read.Contract)
 	errors := append(read.Errors, mergeErrors...)
+	if len(errors) == 0 {
+		errors = model.ContractToGraphqlOnlyErrors(contract)
+	}
 	diagnostics := DiagnosticsToText(errors, read.Warnings, cwd)
 	if len(errors) > 0 {
 		return Result{ExitCode: 1, Stderr: diagnostics}
