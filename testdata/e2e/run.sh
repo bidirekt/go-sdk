@@ -101,9 +101,9 @@ petstore_api (1, deployed):
   Pet.name — $consumer_participant doesn't accept null, but petstore_api may provide null (3 places)
     → $consumer_participant: handle null in the code, then mark it nullable
     → petstore_api: stop providing null there
-      · mutation adoptPet returns at \"\$.name\" (petstore_api: Pet.name)
-      · query pet returns at \"\$.name\" (petstore_api: Pet.name)
-      · query pets returns at \"\$[].name\" (petstore_api: Pet.name)"
+      · mutation adoptPet returns at \"\$.name\"
+      · query pet returns at \"\$.name\"
+      · query pets returns at \"\$[].name\""
 case $output in
   *"$expected_break"*)
     echo "ok $consumer cannot be deployed against $provider"
