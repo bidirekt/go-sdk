@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/bidirekt/go-sdk/cmd/go-sdk/internal/model"
+	"golang.org/x/tools/go/types/typeutil"
 )
 
 type structSchema struct {
@@ -111,21 +112,13 @@ func (this *reading) readTagReferences() {
 
 func (this *reading) packagesToSchemaTypesByName() map[string][]*types.Named {
 	byName := map[string][]*types.Named{}
-	visited := map[*types.Package]bool{}
-	var pending []*types.Package
+	var loaded []*types.Package
 	for _, pkg := range this.loaded.packages {
 		if pkg.Types != nil {
-			pending = append(pending, pkg.Types)
+			loaded = append(loaded, pkg.Types)
 		}
 	}
-	for len(pending) > 0 {
-		pkg := pending[0]
-		pending = pending[1:]
-		if visited[pkg] {
-			continue
-		}
-		visited[pkg] = true
-		pending = append(pending, pkg.Imports()...)
+	for _, pkg := range typeutil.Dependencies(loaded...) {
 		for _, named := range scopeToStructs(pkg.Scope()) {
 			name := this.schemaName(named.Obj())
 			byName[name] = append(byName[name], named)
