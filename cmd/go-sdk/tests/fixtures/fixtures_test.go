@@ -91,10 +91,14 @@ func caseArguments(t *testing.T, cwd string) []string {
 }
 
 // The copy points the replace of github.com/bidirekt/go-sdk at the checkout, as the case did from its
-// place in the repository.
+// place in the repository. It goes to E2E_WORKSPACE when set, where testdata/e2e/run.sh publishes it from.
 func copyCase(t *testing.T, caseDir string) string {
 	t.Helper()
-	root, err := filepath.EvalSymlinks(t.TempDir())
+	root := os.Getenv("E2E_WORKSPACE")
+	if root == "" {
+		root = t.TempDir()
+	}
+	root, err := filepath.EvalSymlinks(root)
 	if err != nil {
 		t.Fatalf("got error %v, want none", err)
 	}
