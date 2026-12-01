@@ -510,6 +510,7 @@ A struct tag Go cannot read (`json:"name",bidirekt:"field"`, `json: "name" bidir
 | `*T` | `T` with `nullable: true` |
 | `[]T`, `[N]T`, a named slice type | `type: array` |
 | `map[K]T`, with `K` a string type | `type: map` |
+| a named slice or map type that contains itself, `type Tree []Tree` | a schema of its own, `ref` to it |
 | a schema struct | `ref` |
 | an anonymous struct | `type: object`, inline |
 | an interface with `union=` | `type: union` |
@@ -518,7 +519,7 @@ A struct tag Go cannot read (`json:"name",bidirekt:"field"`, `json: "name" bidir
 
 A declared `type` is the whole type of the field, in the contract's words, even where Go has no translation: a primitive (`string`, `integer`, `float`, `number`, `boolean`), the name of a schema, `array` with `items=`, or `map` with `values=`; `items` and `values` take a primitive or a schema name. A short form like `type=[]Pet` stops `generate`, which shows the long one. `optional` and `nullable` still come from Go when not declared, and a declared one wins.
 
-These types stop `generate` at the field, which asks for a declared `type`: `time.Time` or another type with its own `MarshalJSON` or `MarshalText`, unless `bidirekt.Scalar` declares it, `any` and an interface without `union=` or `bidirekt.Union`, a map whose key is not a string type (declare `type=map values=...`), `[]byte` and a named type over it, a channel, a function and `complex64`/`complex128`. A struct with no marked field used by a field or a body stops `generate` too, as does a generic struct, and a struct with marked fields and its own `MarshalJSON` or `MarshalText`, whose marked fields `encoding/json` never writes.
+These types stop `generate` at the field, which asks for a declared `type`: `time.Time` or another type with its own `MarshalJSON` or `MarshalText`, unless `bidirekt.Scalar` declares it, `any` and an interface without `union=` or `bidirekt.Union`, a map whose key is not a string type (declare `type=map values=...`), `[]byte` and a named type over it, a channel, a function and `complex64`/`complex128`. A struct with no marked field used by a field or a body stops `generate` too, as does a generic struct or a generic slice or map type that contains itself, and a struct with marked fields and its own `MarshalJSON` or `MarshalText`, whose marked fields `encoding/json` never writes.
 
 ### Names
 

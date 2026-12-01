@@ -43,6 +43,7 @@ type reading struct {
 	jsonFields         map[*types.Struct]structFields
 	fieldNodes         map[*types.Var]model.Node
 	inProgress         map[string]bool
+	recursiveSchemas   map[*types.TypeName]*structSchema
 }
 
 func ProjectToResult(project Project) Result {
@@ -64,6 +65,7 @@ func ProjectToResult(project Project) Result {
 		jsonFields:        map[*types.Struct]structFields{},
 		fieldNodes:        map[*types.Var]model.Node{},
 		inProgress:        map[string]bool{},
+		recursiveSchemas:  map[*types.TypeName]*structSchema{},
 	}
 	reading.read()
 	return reading.result
