@@ -17,7 +17,6 @@ schemas:
       adopter:
         type: string
 pet-adoptions$ bidirekt validate contracts/generated.yaml
-Broker: http://localhost:8080 (from BIDIREKT_BROKER_URL)
 contract validation failed
   - contracts/generated.yaml: invalid endpoint "/adoptions/{petId}" in provides, write "/adoptions/*" (dynamic path segments must use *)
 [1]
