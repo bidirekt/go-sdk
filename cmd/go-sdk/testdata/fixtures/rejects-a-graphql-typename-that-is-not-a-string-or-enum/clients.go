@@ -10,7 +10,6 @@ var _ = bidirekt.Enum[Kind]("Pet", "Owner")
 
 type Pet struct {
 	Name string `json:"name" bidirekt:"field"`
-	Kind string `json:"__typename" bidirekt:"field"`
 }
 
 type Owner struct {
@@ -23,7 +22,5 @@ type Result struct {
 }
 
 var _ = bidirekt.Union[Result](Pet{}, Owner{})
-
-var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("pet"), bidirekt.Returns(Pet{}))
 
 var _ = bidirekt.GraphqlConsumes("petstore_api", bidirekt.Query("search"), bidirekt.Returns([]Result{}))

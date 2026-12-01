@@ -244,7 +244,16 @@ func (this *reading) schemasToContractTypeNames() []*types.TypeName {
 
 func (this *reading) typeNamesToContract(typeNames []*types.TypeName) {
 	for _, typeName := range typeNames {
-		this.result.Contract.Schemas = append(this.result.Contract.Schemas, this.schemas[typeName].schema)
+		schema := this.schemas[typeName].schema
+		switch shape := schema.Node.Shape.(type) {
+		case model.Object:
+			shape.GraphqlType = this.graphqlTypes[typeName]
+			schema.Node.Shape = shape
+		case model.Enum:
+			shape.GraphqlType = this.graphqlTypes[typeName]
+			schema.Node.Shape = shape
+		}
+		this.result.Contract.Schemas = append(this.result.Contract.Schemas, schema)
 	}
 	this.result.Contract.Schemas = append(this.result.Contract.Schemas, this.derivedSchemas...)
 }

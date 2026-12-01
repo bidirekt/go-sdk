@@ -1,0 +1,1 @@
+clients.go:26 the returns of query search consumed from "petstore_api" reaches schemas.Result.properties.__typename, of type "integer": GraphQL names a type by __typename, so give the field a string type, or one declared with bidirekt.Enum to read only the names the consumer knows

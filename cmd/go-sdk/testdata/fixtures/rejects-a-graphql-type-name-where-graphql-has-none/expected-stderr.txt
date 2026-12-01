@@ -1,0 +1,2 @@
+clients.go:18 the request body of POST /owners consumed from "petstore_api" reaches schemas.NewOwner, the GraphQL type name "OwnerInput", which only GraphQL accepts: a REST body cannot hold it, so remove bidirekt.GraphqlType from its bidirekt.Schema
+clients.go:28 the arguments of query pet consumed from "petstore_api" name "PetArgs", which has the GraphQL type name "PetInput": the arguments of a GraphQL field are no GraphQL type, so remove bidirekt.GraphqlType from its bidirekt.Schema

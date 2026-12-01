@@ -31,20 +31,20 @@ func (this *reading) readGraphqlConsumes(pkg *packages.Package, declaration sdkC
 			readable = false
 			continue
 		}
-		if (function == "Arguments" && operation.Arguments != nil) || (function == "Returns" && hasReturns) {
+		if (function == "Arguments" && len(operation.Arguments) > 0) || (function == "Returns" && hasReturns) {
 			this.addError(call, "bidirekt.GraphqlConsumes declares more than one bidirekt.%s: keep one", function)
 			readable = false
 			continue
 		}
 		if function == "Arguments" {
 			arguments, argumentsReadable := this.readArguments(pkg, call.Args[0])
-			operation.Arguments = &arguments
+			operation.Arguments = []model.Reference{arguments}
 			readable = argumentsReadable && readable
 			continue
 		}
 		hasReturns = true
 		returns, returnsReadable := this.readReturns(pkg, sdkCall{function: function, call: call})
-		operation.Returns = returns
+		operation.Returns = []model.Reference{returns}
 		readable = returnsReadable && readable
 	}
 	if !hasReturns && inPlace {

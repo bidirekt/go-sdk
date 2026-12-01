@@ -5,12 +5,14 @@ type Graphql struct {
 	Graphs     []Graph
 }
 
+// Each handler declares one Returns and at most one Arguments; once merged, an Arguments without Schema is a
+// handler without arguments, written as ~.
 type Operation struct {
 	Provider  string
 	Kind      string
 	Field     string
-	Arguments *Reference
-	Returns   Reference
+	Arguments []Reference
+	Returns   []Reference
 	Location  SourceLocation
 }
 

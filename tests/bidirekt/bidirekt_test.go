@@ -76,7 +76,9 @@ var _ = bidirekt.Enum[PetStatus]("available", "adopted")
 
 var _ = bidirekt.Schema(Pet{}, bidirekt.Named("PetResponse"))
 
-var _ = bidirekt.Schema(PetStatus(""), bidirekt.Named("Status"))
+var _ = bidirekt.Schema(PetStatus(""), bidirekt.Named("Status"), bidirekt.GraphqlType("PetStatus"))
+
+var _ = bidirekt.Schema(NewPet{}, bidirekt.GraphqlType("NewPetInput"))
 
 type PetArgs struct {
 	ID int64 `json:"id" bidirekt:"field"`
@@ -114,11 +116,13 @@ func TestGraphqlDeclarationsCompileAsPackageVariables(t *testing.T) {
 	graph := bidirekt.Graph("petstore_graph")
 	scalar := bidirekt.Scalar[BornAt]("DateTime")
 	union := bidirekt.Union[Adopter](Owner{}, Shelter{})
+	typed := bidirekt.Schema(Rating{}, bidirekt.GraphqlType("Rating"))
 
 	equal(t, "GraphqlConsumes does nothing at runtime", consumed, bidirekt.Resource{})
 	equal(t, "Graph does nothing at runtime", graph, bidirekt.GraphDeclaration{})
 	equal(t, "Scalar does nothing at runtime", scalar, bidirekt.ScalarDeclaration{})
 	equal(t, "Union does nothing at runtime", union, bidirekt.UnionDeclaration{})
+	equal(t, "Schema with GraphqlType does nothing at runtime", typed, bidirekt.SchemaDeclaration{})
 }
 
 func TestDeprecatedNamesReturnTheSameResource(t *testing.T) {

@@ -31,9 +31,28 @@ func graphqlToYaml(graphql model.Graphql) *yamlMap {
 
 func operationToYaml(operation model.Operation) *yamlMap {
 	field := &yamlMap{}
-	if operation.Arguments != nil {
-		field.add(nameKey("arguments"), scalar(operation.Arguments.Schema))
+	if len(operation.Arguments) > 0 {
+		field.add(nameKey("arguments"), referencesToYaml(operation.Arguments))
 	}
-	field.add(nameKey("returns"), scalar(operation.Returns.Schema))
+	field.add(nameKey("returns"), referencesToYaml(operation.Returns))
 	return field
+}
+
+// One schema is written as its name, several as a list, where ~ stands for a handler without arguments.
+func referencesToYaml(references []model.Reference) yamlValue {
+	if len(references) == 1 {
+		return referenceToYaml(references[0])
+	}
+	sequence := flowSequence{}
+	for _, reference := range references {
+		sequence = append(sequence, referenceToYaml(reference))
+	}
+	return sequence
+}
+
+func referenceToYaml(reference model.Reference) yamlValue {
+	if reference.Schema == "" {
+		return nullValue{}
+	}
+	return scalar(reference.Schema)
 }

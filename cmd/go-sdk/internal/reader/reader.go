@@ -28,6 +28,7 @@ type reading struct {
 	loaded             loadedPackages
 	result             Result
 	schemaNames        map[*types.TypeName]string
+	graphqlTypes       map[*types.TypeName]string
 	schemaDeclarations []schemaDeclaration
 	enumNames          map[*types.TypeName]string
 	scalarNames        map[*types.TypeName]string
@@ -55,6 +56,7 @@ func ProjectToResult(project Project) Result {
 		project:           project,
 		loaded:            loaded,
 		schemaNames:       map[*types.TypeName]string{},
+		graphqlTypes:      map[*types.TypeName]string{},
 		enumNames:         map[*types.TypeName]string{},
 		scalarNames:       map[*types.TypeName]string{},
 		unionDeclarations: map[*types.TypeName]*unionDeclaration{},

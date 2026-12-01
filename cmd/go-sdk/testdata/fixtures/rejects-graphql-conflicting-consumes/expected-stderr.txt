@@ -1,8 +1,0 @@
-clients.go:20 arguments of query pet consumed from "petstore_api" is declared as "PetArgs" and "PetByNameArgs": declare the same arguments in every bidirekt.GraphqlConsumes
-clients.go:21 returns of query pet consumed from "petstore_api" is declared as "MaybePet" and "Pet": declare the same returns in every bidirekt.GraphqlConsumes
-clients.go:24 arguments of mutation adoptPet consumed from "petstore_api" is declared in one bidirekt.GraphqlConsumes and not in another: declare the same arguments in every bidirekt.GraphqlConsumes
-clients.go:27 arguments of query pet consumed from "petstore_api" is declared as "PetArgs" and "PetByNameArgs": declare the same arguments in every bidirekt.GraphqlConsumes
-clients.go:28 returns of query pet consumed from "petstore_api" is declared as "MaybePet" and "Pet": declare the same returns in every bidirekt.GraphqlConsumes
-clients.go:32 arguments of mutation adoptPet consumed from "petstore_api" is declared in one bidirekt.GraphqlConsumes and not in another: declare the same arguments in every bidirekt.GraphqlConsumes
-clients.go:36 returns of mutation deletePet consumed from "petstore_api" is declared as "Boolean" and "BooleanOrNull": declare the same returns in every bidirekt.GraphqlConsumes
-clients.go:38 returns of mutation deletePet consumed from "petstore_api" is declared as "Boolean" and "BooleanOrNull": declare the same returns in every bidirekt.GraphqlConsumes
