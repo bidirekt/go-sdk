@@ -27,13 +27,9 @@ services:
     image: golang:1.27.4-trixie
 
   bidirekt:
-    image: ghcr.io/bidirekt/cli:0.5.0
-    profiles: [cli]
-    network_mode: service:broker
-    working_dir: /work
-    environment:
-      BIDIREKT_BROKER_URL: http://localhost:8080
-      BIDIREKT_API_KEY:
+    extends:
+      file: ../e2e/compose.yaml
+      service: cli
     volumes:
       - work:/work:ro
 

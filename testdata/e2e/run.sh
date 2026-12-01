@@ -1,8 +1,8 @@
 #!/bin/sh
-# Generates every success fixture into its contracts/ and publishes it from there, with the *.graphqls beside it, to a
-# throwaway broker, one participant per fixture. Proves the broker accepts what generate writes, then checks GraphQL
-# consumers against a subgraph's SDL, ones that can be deployed and ones that cannot. COMPOSE_PROJECT_NAME picks the
-# compose project (default go-sdk-e2e).
+# Publishes every success fixture from the contracts/ the fixtures test generates it into, with the *.graphqls beside
+# it, to a throwaway broker, one participant per fixture. Proves the broker accepts what generate writes, then checks
+# GraphQL consumers against a subgraph's SDL, ones that can be deployed and ones that cannot. COMPOSE_PROJECT_NAME picks
+# the compose project (default go-sdk-e2e).
 set -eu
 
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -29,15 +29,8 @@ trap 'failed=$?; cleanup' EXIT
 # dash and busybox ash skip the EXIT trap when a signal kills the shell, PIPE included when the output pipe closes.
 trap 'exit 1' HUP INT PIPE TERM
 
-# The copies point the replace of github.com/bidirekt/go-sdk at the checkout, as each go.mod did from its place in it.
-cp -R "$fixtures"/. "$E2E_WORKSPACE"
-find "$E2E_WORKSPACE" -name go.mod | while read -r module; do
-  original=$fixtures${module#"$E2E_WORKSPACE"}
-  sed -i.orig "s#\(github.com/bidirekt/go-sdk[^=]*=>[[:space:]]*\)\(\.[^[:space:]]*\)#\1$(dirname "$original")/\2#" "$module"
-  rm "$module.orig"
-done
-generate=$E2E_WORKSPACE/go-sdk
-(cd "$dir/../../cmd/go-sdk" && GOWORK=off go build -o "$generate" .)
+# The fixtures test leaves its copies, generated, in E2E_WORKSPACE.
+(cd "$dir/../../cmd/go-sdk" && go test -count=1 -run '^TestGeneratesTheExpectedResult$' ./tests/fixtures)
 
 compose up -d --wait
 
@@ -49,24 +42,19 @@ cli() {
   compose run --rm -T cli "$@" 2>&1 </dev/null
 }
 
-# Generates the contract of the fixture $1 with its args.txt, then publishes from the project folder with the rest of
-# the arguments: contracts/ alone with no file argument, or beside the subgraph's SDL.
+# Publishes the fixture $1 from its project folder, the one generate wrote contracts/generated.yaml into, with the rest
+# of the arguments: contracts/ alone with no file argument, or beside the subgraph's SDL.
 publish() {
-  fixture=$1
+  generated=$(cd "$E2E_WORKSPACE/$1" && find . -path '*/contracts/generated.yaml')
+  generated=${generated%/contracts/generated.yaml}
+  folder=$1${generated#.}
   shift
-  args=$(cat "$E2E_WORKSPACE/$fixture/args.txt" 2>/dev/null || true)
-  # shellcheck disable=SC2086 # args.txt holds flags separated by whitespace
-  (cd "$E2E_WORKSPACE/$fixture" && GOWORK=off "$generate" generate $args 2>&1) || return
-  folder=$fixture
-  case $args in
-    *--project*) folder=$fixture/$(printf '%s\n' "$args" | sed 's/.*--project[= ]\([^ ]*\).*/\1/') ;;
-  esac
   schemas=$(cd "$E2E_WORKSPACE/$folder" && ls -- *.graphqls 2>/dev/null) || true
   if [ -n "$schemas" ]; then
     # shellcheck disable=SC2086 # one SDL file per line, and no fixture path has a space
     set -- contracts/ $schemas "$@"
   fi
-  compose run --rm -T -w "/fixtures/$folder" cli publish "$@" 2>&1 </dev/null
+  compose run --rm -T -w "/work/$folder" cli publish "$@" 2>&1 </dev/null
 }
 
 published=0
