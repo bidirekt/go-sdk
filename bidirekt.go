@@ -26,6 +26,8 @@ type ReturnsOption interface {
 
 type Name struct{}
 
+type GraphqlTypeName struct{}
+
 type GraphDeclaration struct{}
 
 type SchemaDeclaration struct{}
@@ -49,6 +51,8 @@ func (Name) returnsOption() {}
 func (Name) bodyOption() {}
 
 func (Name) schemaOption() {}
+
+func (GraphqlTypeName) schemaOption() {}
 
 func RestProvides(method, path string, options ...ResourceOption) Resource {
 	return Resource{}
@@ -102,6 +106,10 @@ func Response(status int, body any, options ...BodyOption) ResourceOption {
 
 func Named(name string) Name {
 	return Name{}
+}
+
+func GraphqlType(name string) GraphqlTypeName {
+	return GraphqlTypeName{}
 }
 
 func Schema(value any, options ...SchemaOption) SchemaDeclaration {

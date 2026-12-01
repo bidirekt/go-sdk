@@ -73,8 +73,10 @@ type Primitive struct {
 	Type string
 }
 
+// The GraphqlType of an Object or an Enum is the name of the GraphQL type it stands for, empty when undeclared.
 type Object struct {
-	Properties []Property
+	Properties  []Property
+	GraphqlType string
 }
 
 type Array struct {
@@ -86,7 +88,8 @@ type Map struct {
 }
 
 type Enum struct {
-	Members []string
+	Members     []string
+	GraphqlType string
 }
 
 type Union struct {

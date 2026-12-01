@@ -3,8 +3,9 @@ package model
 import "fmt"
 
 // ContractToGraphqlOnlyErrors refuses what the broker refuses at publish: a REST body reaching a GraphQL-only
-// key, GraphQL arguments that are not an object that is never null, and a GraphQL __typename that is not an
-// enum. Each schema is walked once per protocol, reported for the first body that reaches it.
+// key, GraphQL arguments that are not an object that is never null or that carry a GraphQL type name, and a
+// GraphQL __typename that is not a string or an enum. Each schema is walked once per protocol, reported for the
+// first body that reaches it.
 func ContractToGraphqlOnlyErrors(contract Contract) []Diagnostic {
 	schemas := map[string]Node{}
 	for _, schema := range contract.Schemas {
@@ -26,11 +27,13 @@ func ContractToGraphqlOnlyErrors(contract Contract) []Diagnostic {
 			if operation.Provider != "" {
 				named += fmt.Sprintf(" consumed from %q", operation.Provider)
 			}
-			if operation.Arguments != nil {
-				graphql.refuseArguments(operation.Arguments.Schema, "the arguments of "+named, operation.Arguments.Location)
-				graphql.visit(operation.Arguments.Schema, "the arguments of "+named, operation.Arguments.Location)
+			for _, arguments := range operation.Arguments {
+				graphql.refuseArguments(arguments.Schema, "the arguments of "+named, arguments.Location)
+				graphql.visit(arguments.Schema, "the arguments of "+named, arguments.Location)
 			}
-			graphql.visit(operation.Returns.Schema, "the returns of "+named, operation.Returns.Location)
+			for _, returns := range operation.Returns {
+				graphql.visit(returns.Schema, "the returns of "+named, returns.Location)
+			}
 		}
 	}
 	return append(rest.errors, graphql.errors...)
@@ -73,7 +76,7 @@ func (this *graphqlOnlyWalk) walk(node Node, path, use string, location SourceLo
 		this.refuseArguments(node.Arguments, fmt.Sprintf("the arguments= at %s, reached by %s,", path, use), location)
 	}
 	if this.graphql {
-		this.refuseTypenameNotEnum(node, path, use, location)
+		this.refuseTypenameNotStringOrEnum(node, path, use, location)
 	} else {
 		this.refuseOutsideGraphql(node, path, use, location)
 	}
@@ -111,6 +114,13 @@ func (this *graphqlOnlyWalk) refuseOutsideGraphql(node Node, path, use string, l
 		refuse(path, fmt.Sprintf("the GraphQL scalar %q", shape.Name), "use another type there")
 	case Object:
 		properties = shape.Properties
+		if shape.GraphqlType != "" {
+			refuse(path, fmt.Sprintf("the GraphQL type name %q", shape.GraphqlType), "remove bidirekt.GraphqlType from its bidirekt.Schema")
+		}
+	case Enum:
+		if shape.GraphqlType != "" {
+			refuse(path, fmt.Sprintf("the GraphQL type name %q", shape.GraphqlType), "remove bidirekt.GraphqlType from its bidirekt.Schema")
+		}
 	case Union:
 		properties = shape.Properties
 		if len(shape.Properties) > 0 {
@@ -127,9 +137,9 @@ func (this *graphqlOnlyWalk) refuseOutsideGraphql(node Node, path, use string, l
 	}
 }
 
-// A type name is read as one of the names the consumer knows, so __typename is an enum, written in place or
-// by ref. Refs that end nowhere are left to the check of every reference.
-func (this *graphqlOnlyWalk) refuseTypenameNotEnum(node Node, path, use string, location SourceLocation) {
+// A type name is read as one of the names the consumer knows, an enum, or as any name, a string; written in
+// place or by ref. Refs that end nowhere are left to the check of every reference.
+func (this *graphqlOnlyWalk) refuseTypenameNotStringOrEnum(node Node, path, use string, location SourceLocation) {
 	var properties []Property
 	switch shape := node.Shape.(type) {
 	case Object:
@@ -142,9 +152,11 @@ func (this *graphqlOnlyWalk) refuseTypenameNotEnum(node Node, path, use string, 
 			continue
 		}
 		end, _, ends := this.endOfRefs(property.Node)
-		if _, isEnum := end.Shape.(Enum); ends && !isEnum {
+		_, isEnum := end.Shape.(Enum)
+		primitive, isPrimitive := end.Shape.(Primitive)
+		if ends && !isEnum && (!isPrimitive || primitive.Type != "string") {
 			this.errors = append(this.errors, Diagnostic{
-				Message:  fmt.Sprintf("%s reaches %s.properties.__typename, of type %q: GraphQL names a type by __typename, which is one of the names the consumer knows, so give the field a type declared with bidirekt.Enum", use, path, shapeToType(end.Shape)),
+				Message:  fmt.Sprintf("%s reaches %s.properties.__typename, of type %q: GraphQL names a type by __typename, so give the field a string type, or one declared with bidirekt.Enum to read only the names the consumer knows", use, path, shapeToType(end.Shape)),
 				Location: location,
 			})
 		}
@@ -162,11 +174,18 @@ func (this *graphqlOnlyWalk) refuseArguments(name, use string, location SourceLo
 	if !ends {
 		return
 	}
+	object, isObject := end.Shape.(Object)
 	what := ""
-	if _, isObject := end.Shape.(Object); !isObject {
+	if !isObject {
 		what = fmt.Sprintf("of type %q", shapeToType(end.Shape))
 	} else if nullable {
 		what = "nullable"
+	}
+	if isObject && !nullable && object.GraphqlType != "" {
+		this.errors = append(this.errors, Diagnostic{
+			Message:  fmt.Sprintf("%s name %q, which has the GraphQL type name %q: the arguments of a GraphQL field are no GraphQL type, so remove bidirekt.GraphqlType from its bidirekt.Schema", use, name, object.GraphqlType),
+			Location: location,
+		})
 	}
 	if what != "" {
 		this.errors = append(this.errors, Diagnostic{

@@ -17,14 +17,16 @@ type schemaDeclaration struct {
 }
 
 func (this *reading) readSchemaDeclaration(pkg *packages.Package, declaration sdkCall) {
-	name, named, readable := this.optionsToName(pkg, declaration, declaration.call.Args[1:])
+	options, readable := this.optionsToValues(pkg, declaration, declaration.call.Args[1:], "Named", "GraphqlType")
 	if !readable {
 		return
 	}
 	value := declaration.call.Args[0]
 	written := types.Unalias(deref(pkg.TypesInfo.Types[value].Type))
-	if !named {
-		this.addError(declaration.call, "bidirekt.Schema needs a name: write bidirekt.Schema(%s, bidirekt.Named(\"<name>\"))", types.ExprString(value))
+	name, named := options["Named"]
+	graphqlType, graphqlTyped := options["GraphqlType"]
+	if !named && !graphqlTyped {
+		this.addError(declaration.call, "bidirekt.Schema needs a name: write bidirekt.Schema(%s, bidirekt.Named(\"<name>\")) for the schema, or bidirekt.GraphqlType(\"<name>\") for its GraphQL type", types.ExprString(value))
 		return
 	}
 	typed, isNamed := written.(*types.Named)
@@ -41,12 +43,18 @@ func (this *reading) readSchemaDeclaration(pkg *packages.Package, declaration sd
 			return
 		}
 	}
-	this.schemaNames[typeName] = name
+	if named {
+		this.schemaNames[typeName] = name
+	}
+	if graphqlTyped {
+		this.graphqlTypes[typeName] = graphqlType
+	}
 	this.schemaDeclarations = append(this.schemaDeclarations, schemaDeclaration{typeName: typeName, call: declaration.call, inProject: this.loaded.inProject[pkg.PkgPath]})
 }
 
 // A bidirekt.Schema names a struct with marked fields, a named list or map used as a body, or a type of
-// bidirekt.Enum. Outside the project, a list or map may be a body only of another service.
+// bidirekt.Enum. Outside the project, a list or map may be a body only of another service. Only a struct or
+// an enum stands for a GraphQL type.
 func (this *reading) readSchemaDeclarationTypes() {
 	for _, declaration := range this.schemaDeclarations {
 		typed := declaration.typeName.Type().(*types.Named)
@@ -55,6 +63,11 @@ func (this *reading) readSchemaDeclarationTypes() {
 		_, isScalar := this.scalarNames[declaration.typeName]
 		if isScalar {
 			this.addError(declaration.call, "bidirekt.Schema is on %q, which is declared with bidirekt.Scalar: the scalar has the name bidirekt.Scalar gives it, so remove bidirekt.Schema", declaration.typeName.Name())
+			continue
+		}
+		_, isStruct := typed.Underlying().(*types.Struct)
+		if _, graphqlTyped := this.graphqlTypes[declaration.typeName]; graphqlTyped && (isUnion || (!isEnum && !isStruct)) {
+			this.addError(declaration.call, "bidirekt.GraphqlType is on %q, which is not a struct nor an enum: put it on a struct with fields marked with bidirekt:\"field\" or on a type declared with bidirekt.Enum", typeToText(typed, declaration.typeName.Pkg()))
 			continue
 		}
 		if isEnum || isUnion {

@@ -1,0 +1,5 @@
+clients.go:24 bidirekt.GraphqlType is on "SearchResult", which is not a struct nor an enum: put it on a struct with fields marked with bidirekt:"field" or on a type declared with bidirekt.Enum
+clients.go:28 bidirekt.GraphqlType is on "Pets", which is not a struct nor an enum: put it on a struct with fields marked with bidirekt:"field" or on a type declared with bidirekt.Enum
+clients.go:30 bidirekt.GraphqlType is declared more than once in this bidirekt.Schema: keep one
+clients.go:32 bidirekt.GraphqlType is empty: write the name of the GraphQL type
+clients.go:34 bidirekt.GraphqlType must be written in place, as an argument of bidirekt.Schema

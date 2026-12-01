@@ -37,7 +37,8 @@ type yamlValue interface {
 
 type scalar string
 
-type flowSequence []string
+// A flowSequence holds double-quoted scalars and ~.
+type flowSequence []yamlValue
 
 type trueValue struct{}
 
@@ -126,6 +127,9 @@ func nodeToYaml(node model.Node) *yamlMap {
 		fields.add(nameKey("ref"), scalar(shape.Schema))
 	case model.Object:
 		fields.add(nameKey("type"), scalar("object"))
+		if shape.GraphqlType != "" {
+			fields.add(nameKey("name"), scalar(shape.GraphqlType))
+		}
 		fields.add(nameKey("properties"), propertiesToYaml(shape.Properties))
 	case model.Array:
 		fields.add(nameKey("type"), scalar("array"))
@@ -135,7 +139,14 @@ func nodeToYaml(node model.Node) *yamlMap {
 		fields.add(nameKey("values"), nodeToYaml(shape.Values))
 	case model.Enum:
 		fields.add(nameKey("type"), scalar("enum"))
-		fields.add(nameKey("members"), flowSequence(shape.Members))
+		if shape.GraphqlType != "" {
+			fields.add(nameKey("name"), scalar(shape.GraphqlType))
+		}
+		members := flowSequence{}
+		for _, member := range shape.Members {
+			members = append(members, scalar(member))
+		}
+		fields.add(nameKey("members"), members)
 	case model.Union:
 		fields.add(nameKey("type"), scalar("union"))
 		if len(shape.Properties) > 0 {
@@ -235,7 +246,12 @@ func flowSequenceToText(members flowSequence, indent string) string {
 	itemIndent := indent + indentStep + indentStep
 	lines := make([]string, 0, len(members))
 	for _, member := range members {
-		lines = append(lines, stringToDoubleQuoted(member, itemIndent, false))
+		text, isScalar := member.(scalar)
+		if !isScalar {
+			lines = append(lines, "~")
+			continue
+		}
+		lines = append(lines, stringToDoubleQuoted(string(text), itemIndent, false))
 	}
 	if !strings.Contains(strings.Join(lines, ""), "\n") {
 		return "[" + strings.Join(lines, ", ") + "]"

@@ -3,12 +3,12 @@ package model
 import (
 	"fmt"
 	"slices"
+	"strings"
 )
 
 func graphqlToMerged(graphql Graphql) (Graphql, []Diagnostic) {
 	graphs, errors := graphsToMerged(graphql.Graphs)
-	operations, operationErrors := operationsToMerged(graphql.Operations)
-	return Graphql{Operations: operations, Graphs: graphs}, slices.Concat(errors, operationErrors)
+	return Graphql{Operations: operationsToMerged(graphql.Operations), Graphs: graphs}, errors
 }
 
 // Every bidirekt.Graph of a service declares the one graph it is part of.
@@ -28,53 +28,46 @@ func graphsToMerged(graphs []Graph) ([]Graph, []Diagnostic) {
 	return []Graph{first}, errors
 }
 
-// The bidirekt.GraphqlConsumes of the same provider, operation and field are one, and declare the same
-// arguments and returns.
-func operationsToMerged(operations []Operation) ([]Operation, []Diagnostic) {
+// The bidirekt.GraphqlConsumes of the same provider, operation and field are one, which reads every arguments
+// and returns they declare, as the same field declared in several contract files does.
+func operationsToMerged(operations []Operation) []Operation {
 	var merged []Operation
-	var errors []Diagnostic
 	for _, group := range ValuesToGroups(operations, func(operation Operation) [3]string {
 		return [3]string{operation.Provider, operation.Kind, operation.Field}
 	}) {
-		first := group[0]
-		named := fmt.Sprintf("%s %s consumed from %q", first.Kind, first.Field, first.Provider)
-		for _, other := range group[1:] {
-			errors = append(errors, usesToConflicts("arguments", first.Arguments, other.Arguments, first, other, named)...)
-			errors = append(errors, usesToConflicts("returns", &first.Returns, &other.Returns, first, other, named)...)
+		operation := group[0]
+		operation.Arguments, operation.Returns = nil, nil
+		var arguments []Reference
+		for _, each := range group {
+			if len(each.Arguments) == 0 {
+				arguments = append(arguments, Reference{})
+			}
+			arguments = append(arguments, each.Arguments...)
+			operation.Returns = append(operation.Returns, each.Returns...)
 		}
-		merged = append(merged, first)
+		if slices.ContainsFunc(arguments, func(reference Reference) bool { return reference.Schema != "" }) {
+			operation.Arguments = referencesToMerged(arguments)
+		}
+		operation.Returns = referencesToMerged(operation.Returns)
+		merged = append(merged, operation)
 	}
-	return merged, errors
+	return merged
 }
 
-func usesToConflicts(use string, firstUse, otherUse *Reference, first, other Operation, named string) []Diagnostic {
-	switch {
-	case firstUse == nil && otherUse == nil:
-		return nil
-	case firstUse == nil || otherUse == nil:
-		message := fmt.Sprintf("%s of %s is declared in one bidirekt.GraphqlConsumes and not in another: declare the same %s in every bidirekt.GraphqlConsumes", use, named, use)
-		return []Diagnostic{{Message: message, Location: useToLocation(firstUse, first)}, {Message: message, Location: useToLocation(otherUse, other)}}
-	case firstUse.Schema == otherUse.Schema:
-		return nil
-	}
-	message := fmt.Sprintf("%s of %s is declared as %q and %q: declare the same %s in every bidirekt.GraphqlConsumes", use, named, firstUse.Schema, otherUse.Schema, use)
-	return []Diagnostic{{Message: message, Location: firstUse.Location}, {Message: message, Location: otherUse.Location}}
-}
-
-func useToLocation(use *Reference, operation Operation) SourceLocation {
-	if use == nil {
-		return operation.Location
-	}
-	return use.Location
+func referencesToMerged(references []Reference) []Reference {
+	slices.SortStableFunc(references, func(a, b Reference) int { return strings.Compare(a.Schema, b.Schema) })
+	return slices.CompactFunc(references, func(a, b Reference) bool { return a.Schema == b.Schema })
 }
 
 func graphqlToReferences(graphql Graphql) []Reference {
 	var references []Reference
 	for _, operation := range graphql.Operations {
-		if operation.Arguments != nil {
-			references = append(references, *operation.Arguments)
+		for _, arguments := range operation.Arguments {
+			if arguments.Schema != "" {
+				references = append(references, arguments)
+			}
 		}
-		references = append(references, operation.Returns)
+		references = append(references, operation.Returns...)
 	}
 	return references
 }

@@ -131,7 +131,7 @@ func nodeToShape(node Node) Node {
 		for _, property := range shape.Properties {
 			properties = append(properties, Property{Name: property.Name, Node: nodeToShape(property.Node)})
 		}
-		node.Shape = Object{Properties: properties}
+		node.Shape = Object{Properties: properties, GraphqlType: shape.GraphqlType}
 	case Array:
 		node.Shape = Array{Items: nodeToShape(shape.Items)}
 	case Map:

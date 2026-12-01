@@ -135,6 +135,41 @@ if ! output=$(cli can-i-deploy "$typename_participant" --version 1 --environment
 fi
 echo "ok $typename_consumer can be deployed against $provider"
 
+string_typename_consumer=graphql-consumer-typename-string
+string_typename_participant=e2e_$(printf '%s' "$string_typename_consumer" | tr - _)
+if ! output=$(cli can-i-deploy "$string_typename_participant" --version 1 --environment production); then
+  echo "FAIL $string_typename_consumer cannot be deployed against $provider"
+  printf '%s\n' "$output" | sed 's/^/  /'
+  exit 1
+fi
+echo "ok $string_typename_consumer can be deployed against $provider"
+
+joined_consumer=graphql-handlers-read-one-field
+joined_participant=e2e_$(printf '%s' "$joined_consumer" | tr - _)
+if output=$(cli can-i-deploy "$joined_participant" --version 1 --environment production); then
+  echo "FAIL $joined_consumer can be deployed against $provider"
+  printf '%s\n' "$output" | sed 's/^/  /'
+  exit 1
+fi
+
+expected_break="petstore_api (1, deployed):
+  PetNickname.nickname — $joined_participant reads it, but petstore_api doesn't provide it
+    → $joined_participant: stop reading it
+    → petstore_api: provide it
+      · query pet returns at \"\$.nickname\""
+case $output in
+  *"$expected_break"*)
+    echo "ok $joined_consumer cannot be deployed against $provider"
+    ;;
+  *)
+    echo "FAIL $joined_consumer against $provider: expected the break"
+    printf '%s\n' "$expected_break" | sed 's/^/  /'
+    echo "got"
+    printf '%s\n' "$output" | sed 's/^/  /'
+    exit 1
+    ;;
+esac
+
 renamed=graphql-graph-renamed-type
 if ! output=$(publish "$renamed" --participant petstore_api --version 2) ||
   ! output=$(cli record-deployment petstore_api --version 2 --environment production); then
@@ -166,3 +201,10 @@ case $output in
     exit 1
     ;;
 esac
+
+if ! output=$(cli can-i-deploy "$string_typename_participant" --version 1 --environment production); then
+  echo "FAIL $string_typename_consumer cannot be deployed against $renamed"
+  printf '%s\n' "$output" | sed 's/^/  /'
+  exit 1
+fi
+echo "ok $string_typename_consumer can be deployed against $renamed"
