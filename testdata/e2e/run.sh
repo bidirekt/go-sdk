@@ -42,6 +42,16 @@ cli() {
   compose run --rm -T cli "$@" 2>&1 </dev/null
 }
 
+# Names the participant of the fixture $1: the fixture name, cut to the broker's 42-character limit with a checksum that keeps it unique.
+participant_for() {
+  if [ ${#1} -le 42 ]; then
+    printf '%s' "$1"
+    return
+  fi
+  head=$(printf '%s' "$1" | cut -c1-31)
+  printf '%s-%s' "${head%-}" "$(printf '%s' "$1" | cksum | cut -d' ' -f1)"
+}
+
 # Publishes the fixture $1 from its project folder, the one generate wrote contracts/generated.yaml into, with the rest
 # of the arguments: contracts/ alone with no file argument, or beside the subgraph's SDL.
 publish() {
@@ -61,7 +71,7 @@ published=0
 rejected=0
 for expected in "$fixtures"/*/expected.yaml; do
   fixture=$(basename "$(dirname "$expected")")
-  participant=e2e_$(printf '%s' "$fixture" | tr - _)
+  participant=$(participant_for "$fixture")
 
   if output=$(cli create-participant "$participant") &&
     output=$(publish "$fixture" --participant "$participant" --version 1); then
@@ -88,7 +98,7 @@ if ! output=$(cli create-environment production) ||
 fi
 
 compatible=graphql-consumer-matches-the-graph
-compatible_participant=e2e_$(printf '%s' "$compatible" | tr - _)
+compatible_participant=$(participant_for "$compatible")
 if ! output=$(cli can-i-deploy "$compatible_participant" --version 1 --environment production); then
   echo "FAIL $compatible cannot be deployed against $provider"
   printf '%s\n' "$output" | sed 's/^/  /'
@@ -97,7 +107,7 @@ fi
 echo "ok $compatible can be deployed against $provider"
 
 consumer=graphql-consumer
-consumer_participant=e2e_$(printf '%s' "$consumer" | tr - _)
+consumer_participant=$(participant_for "$consumer")
 if output=$(cli can-i-deploy "$consumer_participant" --version 1 --environment production); then
   echo "FAIL $consumer can be deployed against $provider"
   printf '%s\n' "$output" | sed 's/^/  /'
@@ -127,7 +137,7 @@ case $output in
 esac
 
 typename_consumer=graphql-consumer-typename
-typename_participant=e2e_$(printf '%s' "$typename_consumer" | tr - _)
+typename_participant=$(participant_for "$typename_consumer")
 if ! output=$(cli can-i-deploy "$typename_participant" --version 1 --environment production); then
   echo "FAIL $typename_consumer cannot be deployed against $provider"
   printf '%s\n' "$output" | sed 's/^/  /'
@@ -136,7 +146,7 @@ fi
 echo "ok $typename_consumer can be deployed against $provider"
 
 string_typename_consumer=graphql-consumer-typename-string
-string_typename_participant=e2e_$(printf '%s' "$string_typename_consumer" | tr - _)
+string_typename_participant=$(participant_for "$string_typename_consumer")
 if ! output=$(cli can-i-deploy "$string_typename_participant" --version 1 --environment production); then
   echo "FAIL $string_typename_consumer cannot be deployed against $provider"
   printf '%s\n' "$output" | sed 's/^/  /'
@@ -145,7 +155,7 @@ fi
 echo "ok $string_typename_consumer can be deployed against $provider"
 
 joined_consumer=graphql-handlers-read-one-field
-joined_participant=e2e_$(printf '%s' "$joined_consumer" | tr - _)
+joined_participant=$(participant_for "$joined_consumer")
 if output=$(cli can-i-deploy "$joined_participant" --version 1 --environment production); then
   echo "FAIL $joined_consumer can be deployed against $provider"
   printf '%s\n' "$output" | sed 's/^/  /'
