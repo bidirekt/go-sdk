@@ -56,6 +56,7 @@ func (this *yamlMap) add(key yamlKey, value yamlValue) {
 
 func ContractToYaml(contract model.Contract) string {
 	root := &yamlMap{}
+	root.add(nameKey("contract"), scalar("bidirekt"))
 	if !contract.Provides.IsEmpty() {
 		root.add(nameKey("provides"), protocolsToYaml(contract.Provides))
 	}
